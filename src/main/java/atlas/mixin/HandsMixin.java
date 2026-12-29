@@ -64,7 +64,7 @@ public abstract class HandsMixin {
             return;
         }
         pose.pushPose();
-        Hands.arm(pose, right, attack, equip, stack.getItem() instanceof ShieldItem);
+        Hands.arm(pose, right, attack, equip);
         this.renderPlayerArm(pose, out, light, equip, attack, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
         pose.popPose();
     }

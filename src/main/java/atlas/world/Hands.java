@@ -40,8 +40,10 @@ public final class Hands {
     private static final Motion.Spring USE = new Motion.Spring(0, 200, 28);
     private static final Motion.Spring[] WORN = {new Motion.Spring(0, 200, 28), new Motion.Spring(0, 200, 28)};
     /** The arm comes from its own lower corner and leans in towards the middle of the picture. */
-    /** For what is held further away. */
-    private static final float FAR_SIZE = 0.80f;
+    /** The arm behind something in use or a shield: from its own side below, inward, whatever the item does. */
+    private static final Vector3f REACH = new Vector3f(0.24f, -0.55f, 0.42f).normalize();
+    /** Half of the height seen at a distance of one, with some to spare. */
+    private static final float VIEW = 0.74f;
     private static final float WORN_SIZE = 0.66f;
     private static final float LEAN = 0.26f;
     /** How far over the fist a crossbow lies. */
@@ -53,6 +55,10 @@ public final class Hands {
     private static final Matrix4f ARM = new Matrix4f();
     private static final Vector3f AT = new Vector3f();
     private static final Vector3f FIST = new Vector3f();
+    private static final Vector3f ELBOW = new Vector3f();
+    private static final Vector3f WAY = new Vector3f();
+    /** How far the arm in hand follows REACH instead of the resting pose. */
+    private static float reach;
 
     private Hands() {
     }
@@ -72,6 +78,7 @@ public final class Hands {
         int side = right ? 1 : -1;
         boolean crossbow = stack.is(Items.CROSSBOW);
         float free = 1 - Motion.clamp01(USE.to(using || crossbow && CrossbowItem.isCharged(stack) ? 1 : 0)); // a loaded one aims where the game aims it
+        reach = 1 - free;
         Grip g = grip(item, stack);
         BASE.invert(INV);
         if (free > 0.001f) {
@@ -128,6 +135,7 @@ public final class Hands {
     /** A shield is held by the handle on its inner side: low and out of the way at rest, up and across the middle against a blow. */
     public static void shield(PoseStack pose, ItemStackRenderState item, boolean right, boolean using) {
         float rest = 1 - Motion.clamp01(WORN[right ? 0 : 1].to(using ? 1 : 0));
+        reach = 1;
         BASE.invert(INV);
         // where its middle is with the hand still, and where it should be: far enough away for the hand in it to be seen
         int side = right ? 1 : -1;
@@ -135,27 +143,47 @@ public final class Hands {
         POSE.normal().identity();
         item.layers[0].applyTransform(POSE);
         POSE.pose().transformPosition(0, 0, 0, AT);
-        FIST.set(side * (0.36f + 0.60f * rest), -0.36f - 0.30f * rest, -1.30f - 0.08f * rest);
+        FIST.set(side * (0.32f + 0.38f * rest), -0.24f - 0.24f * rest, -0.92f - 0.04f * rest);
         ARM.set(BASE).translate(FIST).scale(WORN_SIZE).translate(-AT.x, -AT.y, -AT.z).mul(INV).mul(pose.last().pose());
         pose.last().pose().set(ARM);
         POSE.set(pose.last());
         item.layers[0].applyTransform(POSE);
         INV.mul(POSE.pose(), ARM);
-        ARM.transformPosition(0, 0, 2.4f / 16, AT);
+        ARM.transformPosition(0, -0.4f / 16, 4.4f / 16, AT); // over the bar of the handle
     }
 
-    /** Leaves the pose where the game's own arm has to be drawn for its fist to be at the grip. */
-    public static void arm(PoseStack pose, boolean right, float attack, float equip, boolean far) {
-        fist(right ? 1 : -1, attack, equip);
+    /** Leaves the pose where the game's own arm has to be drawn for its fist to be at the grip and its other end out of sight. */
+    public static void arm(PoseStack pose, boolean right, float attack, float equip) {
+        int side = right ? 1 : -1;
+        fist(side, attack, equip);
+        ELBOW.sub(FIST);
+        float length = ELBOW.length() * SIZE;
+        ELBOW.normalize();
+        TURN.rotationZ(side * LEAN);
+        TURN.transform(ELBOW, WAY);
+        if (reach > 0) {
+            WAY.lerp(BLADE.set(side * REACH.x, REACH.y, REACH.z), reach).normalize();
+            STILL.rotationTo(ELBOW, WAY);
+            TURN.slerp(STILL, reach);
+            TURN.transform(ELBOW, WAY);
+            STILL.identity();
+        }
+        // as long as it takes to reach the edge of the picture
+        float fall = VIEW * WAY.z - WAY.y;
+        float longer = fall < 0.05f ? 1 : Math.clamp((AT.y - VIEW * AT.z + 0.14f) / (fall * length), 1.0f, 2.6f) - 1;
         pose.last().set(BASE_POSE);
         pose.translate(AT.x, AT.y, AT.z);
-        pose.last().rotate(TURN.rotationZ(right ? LEAN : -LEAN));
-        float size = far ? FAR_SIZE : SIZE;
-        pose.scale(size, size, size);
+        ARM.identity();
+        ARM.m00(1 + longer * WAY.x * WAY.x).m01(longer * WAY.x * WAY.y).m02(longer * WAY.x * WAY.z);
+        ARM.m10(longer * WAY.y * WAY.x).m11(1 + longer * WAY.y * WAY.y).m12(longer * WAY.y * WAY.z);
+        ARM.m20(longer * WAY.z * WAY.x).m21(longer * WAY.z * WAY.y).m22(1 + longer * WAY.z * WAY.z);
+        pose.last().pose().mul(ARM);
+        pose.last().rotate(TURN);
+        pose.scale(SIZE, SIZE, SIZE);
         pose.translate(-FIST.x, -FIST.y, -FIST.z);
     }
 
-    /** Where the fist ends up in the game's own arm animation. */
+    /** Where the fist and the other end of the arm are in the game's own arm animation. */
     private static void fist(int side, float attack, float equip) {
         float root = (float) Math.sqrt(attack);
         float turn = (float) Math.sin(root * Math.PI);
@@ -173,6 +201,7 @@ public final class Hands {
                 .translate(-side * 5 / 16.0f, 2 / 16.0f, 0)
                 .rotateZ(side * 0.1f)
                 .transformPosition(-side / 16.0f, 8.5f / 16, 0, FIST);
+        ARM.transformPosition(-side / 16.0f, -2.0f / 16, 0, ELBOW);
     }
 
     // ---- where things are held ---------------------------------------------------------------------------------------
