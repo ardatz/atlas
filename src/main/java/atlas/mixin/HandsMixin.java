@@ -74,11 +74,10 @@ public abstract class HandsMixin {
         if (who != null && Lantern.is(stack)) {
             boolean right = (who.mainArm == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
             pose.pushPose();
-            org.joml.Vector3f fist = Hands.fist(pose, right);
+            org.joml.Vector3f fist = Hands.fist(right, attack, equip);
             Hands.back(pose);
             Lantern.hang(pose, out, stack, right, fist, attack, light);
             if (!who.isInvisible) {
-                Hands.arm(pose, right, attack, equip);
                 this.renderPlayerArm(pose, out, light, equip, attack, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
             }
             pose.popPose();

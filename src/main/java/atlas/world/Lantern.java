@@ -32,7 +32,7 @@ public final class Lantern {
     /** Chain between the fist and the lantern's own bail, in pixels. */
     private static final int CHAIN = 1;
     /** Where the chain leaves the fist, against the middle of it: high on its inner side, since the hand itself is low in the picture. */
-    private static final Vector3f FROM = new Vector3f(-0.175f, 0.17f, 0.05f);
+    private static final Vector3f FROM = new Vector3f(-0.215f, 0.155f, 0.03f);
     private static final float STEP = 1 / 240.0f;
 
     private static final Swing[] SWINGS = {new Swing(), new Swing()};

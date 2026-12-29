@@ -167,15 +167,10 @@ public final class Hands {
         }
     }
 
-    /** The hand as it holds any tool, moved by the game as it moves any item; here only to tell where that fist is, for something to hang from. */
-    public static Vector3f fist(PoseStack pose, boolean right) {
-        size = SIZE;
-        reach = 0;
-        int side = right ? 1 : -1;
-        fist(side, 0, 0);
-        BASE.invert(INV);
-        INV.mul(pose.last().pose(), ARM);
-        return ARM.translate(-side * 0.56f, 0.52f, 0.72f).transformPosition(FIST.x + side * 0.04f, FIST.y - LOWER - 0.02f, FIST.z, AT);
+    /** Where the fist of the game's own empty hand is, for something to hang from. */
+    public static Vector3f fist(boolean right, float attack, float equip) {
+        fist(right ? 1 : -1, attack, equip);
+        return AT.set(FIST);
     }
 
     /** Food and drink go to the mouth, which is below the picture's middle, not to the eyes. */
