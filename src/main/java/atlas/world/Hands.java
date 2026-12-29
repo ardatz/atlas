@@ -9,6 +9,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -72,13 +73,16 @@ public final class Hands {
     private static final Vector3f FIST = new Vector3f();
     private static final Vector3f ELBOW = new Vector3f();
     private static final Vector3f WAY = new Vector3f();
-    /** The arm behind a shield, or one held up, is further from the eye in the same picture: slimmer, so that it does not hide what it holds. */
+    /** The arm behind a shield is further from the eye in the same picture: slimmer, so that it does not hide what it holds. */
     private static final float BEHIND = 0.70f;
     /** How far from its usual place the fist that holds a lantern's chain is. */
-    private static final Vector3f RAISED = new Vector3f(0.04f, 0.34f, 0);
-    /** That arm leans further out than the others, or it would stand in front of what hangs there. */
-    private static final float OUT = 0.80f;
-    private static float lean = LEAN;
+    private static final Vector3f RAISED = new Vector3f(0.30f, 0.40f, -0.14f);
+    /** How much that arm comes towards the eye for its height: upright, its fist a little ahead. */
+    private static final float AHEAD = 0.20f;
+    private static boolean straight;
+    private static final Vector3f ACROSS = new Vector3f();
+    private static final Matrix3f FROM = new Matrix3f();
+    private static final Matrix3f TO = new Matrix3f();
     private static float size = SIZE;
     /** How far the arm in hand follows REACH instead of the resting pose. */
     private static float reach;
@@ -102,7 +106,7 @@ public final class Hands {
     public static void base(PoseStack pose) {
         BASE_POSE.set(pose.last());
         BASE.set(pose.last().pose());
-        lean = LEAN;
+        straight = false;
     }
 
     /** Brings the item to where the fist of the game's empty hand rests, unless it is being used: then it moves as the game moves it. */
@@ -205,11 +209,16 @@ public final class Hands {
     /** Leaves the pose where the game's own arm has to be drawn for its fist to be at the grip and its other end out of sight. */
     public static void arm(PoseStack pose, boolean right, float attack, float equip) {
         int side = right ? 1 : -1;
+        if (straight) {
+            upright(side);
+        }
         fist(side, attack, equip);
         ELBOW.sub(FIST);
         float length = ELBOW.length() * size;
         ELBOW.normalize();
-        TURN.rotationZ(side * lean);
+        if (!straight) {
+            TURN.rotationZ(side * LEAN);
+        }
         TURN.transform(ELBOW, WAY);
         if (reach > 0) {
             WAY.lerp(BLADE.set(side * REACH.x, REACH.y, REACH.z), reach).normalize();
@@ -230,6 +239,19 @@ public final class Hands {
         pose.translate(-FIST.x, -FIST.y, -FIST.z);
     }
 
+    /** The turn that stands the resting arm up straight as seen, its faces square to the eye. */
+    private static void upright(int side) {
+        fist(side, 0, 0);
+        ELBOW.sub(FIST).normalize();
+        ARM.transformDirection(1, 0, 0, ACROSS).normalize();
+        FROM.setColumn(0, ACROSS).setColumn(1, ELBOW).setColumn(2, ACROSS.cross(ELBOW, WAY));
+        // things that come nearer drift outwards in the picture: as much as makes up for it
+        WAY.set(-(FIST.x + side * RAISED.x) / -(FIST.z + RAISED.z) * AHEAD, -1, AHEAD).normalize();
+        ACROSS.set(1, 0, 0).sub(BLADE.set(WAY).mul(WAY.x)).normalize();
+        TO.setColumn(0, ACROSS).setColumn(1, WAY).setColumn(2, ACROSS.cross(WAY, BLADE));
+        TURN.setFromNormalized(TO.mul(FROM.transpose()));
+    }
+
     /** Makes ARM stretch things along WAY. */
     private static void lengthen(float longer) {
         ARM.identity();
@@ -241,11 +263,13 @@ public final class Hands {
     /** The usual arm, only held up a little: something hangs below its fist. Where that fist is. */
     public static Vector3f raise(boolean right, float attack, float equip) {
         int side = right ? 1 : -1;
-        size = BEHIND;
-        lean = OUT;
+        size = 1;
+        straight = true;
         reach = 0;
-        fist(side, attack, equip);
-        return AT.set(FIST).add(side * RAISED.x, RAISED.y, RAISED.z);
+        fist(side, 0, equip);
+        // a blow only pushes it forward: it stays upright
+        float push = (float) Math.sin(Math.sqrt(attack) * Math.PI);
+        return AT.set(FIST).add(side * (RAISED.x - 0.12f * push), RAISED.y - 0.08f * push, RAISED.z - 0.22f * push);
     }
 
     /** Where the fist and the other end of the arm are in the game's own arm animation. */

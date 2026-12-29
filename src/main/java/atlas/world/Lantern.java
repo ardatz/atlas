@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -30,7 +31,12 @@ public final class Lantern {
     /** One pixel of the block, in the hand's space. */
     private static final float PIXEL = 0.0215f;
     /** Chain between the fist and the lantern's own bail, in pixels. */
-    private static final int CHAIN = 6;
+    private static final int CHAIN = 5;
+    /** Where that chain hangs, beside the fist and a little nearer, and how much more of it leads into the fist. */
+    private static final float OUT = 0.225f;
+    private static final float NEAR = 0.04f;
+    private static final int HELD = 6;
+    private static final Quaternionf SLOPE = new Quaternionf();
     private static final float STEP = 1 / 240.0f;
 
     private static final Swing[] SWINGS = {new Swing(), new Swing()};
@@ -153,16 +159,29 @@ public final class Lantern {
         Swing swing = SWINGS[right ? 0 : 1];
         swing.frame(player, attack, side);
         float size = Motion.level() == 2 ? 0.6f : 1;
-        float x = bound(swing.x * size);
+        float x = beside(swing.x * size, side);
         float z = bound(swing.z * size);
-        float lx = bound(swing.lx * size);
+        float lx = beside(swing.lx * size, side);
         float lz = bound(swing.lz * size);
         // looking down it hangs a little away from you, looking up a little towards you
         float tilt = Motion.reduced() ? 0 : (float) Math.toRadians(player.getXRot()) * 0.30f;
 
         pose.pushPose();
         Vector3f at = Hands.raise(right, attack, equip);
-        pose.translate(at.x - side * 0.05f, at.y, at.z - 0.05f); // where the fingers would be
+        pose.translate(at.x, at.y, at.z);
+        BlockState links = chain(block);
+        TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(links).sprite();
+        // out of the fist on the thumb's side, a few links that slope down to where the rest hangs clear of the arm
+        pose.pushPose();
+        pose.translate(-side * OUT, 0, NEAR);
+        pose.last().rotate(SLOPE.rotationZ(-side * 1.05f));
+        for (int i = 1; i <= HELD; i++) {
+            int row = 16 - i;
+            pose.translate(0, PIXEL, 0);
+            links(pose, out, sprite, row, light);
+        }
+        pose.popPose();
+        pose.translate(-side * OUT, 0, NEAR);
         pose.last().pose().rotateX(tilt + z).rotateZ(x);
         pose.last().normal().rotateX(tilt + z).rotateZ(x);
         pose.last().pose().rotateY(side * 0.45f);
@@ -172,22 +191,13 @@ public final class Lantern {
         float bendZ = (lz - z) / CHAIN;
         float cos = (float) Math.cos(side * 0.45f);
         float sin = (float) Math.sin(side * 0.45f);
-        BlockState links = chain(block);
-        TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(links).sprite();
-        // one pixel above the middle of the fist, so that it closes round the chain
-        for (int i = -1; i < CHAIN; i++) {
-            if (i >= 0) {
-                float rx = bendZ * cos - bendX * sin;
-                float rz = bendZ * sin + bendX * cos;
-                pose.last().pose().rotateX(rx).rotateZ(rz);
-                pose.last().normal().rotateX(rx).rotateZ(rz);
-            }
-            int row = i + 1;
-            out.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), (p, to) -> {
-                link(p, to, sprite, row, 0, light);
-                link(p, to, sprite, row, 1, light);
-            });
-            pose.translate(0, i < 0 ? 0 : -PIXEL, 0);
+        for (int i = 0; i < CHAIN; i++) {
+            float rx = bendZ * cos - bendX * sin;
+            float rz = bendZ * sin + bendX * cos;
+            pose.last().pose().rotateX(rx).rotateZ(rz);
+            pose.last().normal().rotateX(rx).rotateZ(rz);
+            links(pose, out, sprite, i, light);
+            pose.translate(0, -PIXEL, 0);
         }
         if (models == null) {
             models = new BlockModelResolver(mc.getModelManager());
@@ -200,16 +210,28 @@ public final class Lantern {
         pose.popPose();
     }
 
+    /** The arm is on one side of it: that way it goes only until they touch. */
+    private static float beside(float angle, int side) {
+        return angle * side > 0 ? 0.12f * (float) Math.tanh(angle / 0.12f) : bound(angle);
+    }
+
     private static float bound(float angle) {
         return 0.85f * (float) Math.tanh(angle / 0.85f);
+    }
+
+    private static void links(PoseStack pose, SubmitNodeCollector out, TextureAtlasSprite sprite, int row, int light) {
+        out.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), (p, to) -> {
+            link(p, to, sprite, row, 0, light);
+            link(p, to, sprite, row, 1, light);
+        });
     }
 
     /** One pixel of chain: a strip three wide, across one of the two diagonals. */
     private static void link(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer to, TextureAtlasSprite sprite, int row, int plane, int light) {
         float half = 1.5f * PIXEL * 0.7071f;
         float z = plane == 0 ? half : -half;
-        float top = row == 0 ? PIXEL : 0;
-        float bottom = top - PIXEL;
+        float top = 0;
+        float bottom = -PIXEL;
         float u0 = sprite.getU(plane * 3 / 16.0f);
         float u1 = sprite.getU((plane * 3 + 3) / 16.0f);
         float v0 = sprite.getV(row / 16.0f);

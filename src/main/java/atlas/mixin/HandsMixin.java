@@ -78,8 +78,8 @@ public abstract class HandsMixin {
             Lantern.hang(pose, out, stack, right, attack, equip, light);
             if (!who.isInvisible) {
                 Hands.raise(right, attack, equip);
-                Hands.arm(pose, right, attack, equip);
-                this.renderPlayerArm(pose, out, light, equip, attack, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
+                Hands.arm(pose, right, 0, equip);
+                this.renderPlayerArm(pose, out, light, equip, 0, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
             }
             pose.popPose();
             return;
