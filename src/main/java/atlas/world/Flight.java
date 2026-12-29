@@ -43,7 +43,9 @@ public final class Flight {
     private static final Motion.Spring DIP = new Motion.Spring(0, 190, 17);
     private static final Motion.Spring SHOULDER = new Motion.Spring(0, 80, 17);
     /** How far the rear view stands beside the head, seen from four blocks behind. */
-    private static final float BESIDE = 1.1f;
+    private static final float BESIDE = 0.95f;
+    /** Over a shoulder the view stands this much closer than straight behind. */
+    private static final float CLOSER = 0.35f;
     /** The room there is on that side; it closes at once and opens slowly, or the view would jump along a broken wall. */
     private static float room;
     /** One over the distance to what is looked at, and the place itself while the view is over a shoulder. */
@@ -121,6 +123,10 @@ public final class Flight {
         return p != Place.BEHIND ? 0 : (Atlas.Set.SHOULDER.get() == 1 ? BESIDE : Atlas.Set.SHOULDER.get() == 2 ? -BESIDE : 0) * reach / 4;
     }
 
+    private static float back(float reach) {
+        return place != Place.BEHIND ? reach : reach * (1 - CLOSER * Motion.clamp01(Math.abs(SHOULDER.value) / (BESIDE * reach / 4)));
+    }
+
     /** Steps to the right, or to the left if negative, as far as the blocks allow. */
     private static void aside(Rig cam, float yaw, float pitch, float want, float up) {
         float far = Math.abs(want);
@@ -179,7 +185,7 @@ public final class Flight {
         cam.atlas$place(eyes);
         cam.atlas$aim(yaw, pitch);
         aside(cam, yaw, pitch, SHOULDER.value, 0);
-        cam.atlas$slide(-cam.atlas$reach(reach), 0, 0);
+        cam.atlas$slide(-cam.atlas$reach(back(reach)), 0, 0);
         centre(cam, yaw, pitch);
     }
 
@@ -230,8 +236,8 @@ public final class Flight {
             active = true;
         }
         if (!active) {
-            DIST.snap(place == Place.EYES ? 0 : reach);
             SHOULDER.to(shoulderAt(place, reach));
+            DIST.snap(place == Place.EYES ? 0 : back(reach));
             behind(cam, body, reach, partial);
             return;
         }
@@ -244,7 +250,7 @@ public final class Flight {
             case EYES -> Math.min(2.4f, Math.max(0, Math.abs(turn - turnTo) - 14) * 0.06f);
             case PAUSED -> 4.6f;
             case PACK -> 2.9f;
-            default -> reach;
+            default -> back(reach);
         };
         float dist = Math.max(0, DIST.to(far));
         float free = FREE.to(place == Place.PAUSED || place == Place.PACK ? 1 : 0);
