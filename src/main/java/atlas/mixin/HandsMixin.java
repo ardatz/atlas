@@ -57,16 +57,15 @@ public abstract class HandsMixin {
             return;
         }
         if (stack.getItem() instanceof ShieldItem) {
-            Hands.shield(pose, out, light, item, who, right, using);
+            Hands.shield(pose, item, right, using);
+        } else if (main) {
+            Hands.take(pose, item, stack, right, using);
+        } else {
             return;
         }
-        if (!main) {
-            return;
-        }
-        Hands.take(pose, item, stack, right, using);
         pose.pushPose();
-        Hands.arm(pose, right, attack, equip);
-        this.renderPlayerArm(pose, out, light, equip, attack, who.mainArm, player);
+        Hands.arm(pose, right, attack, equip, stack.getItem() instanceof ShieldItem);
+        this.renderPlayerArm(pose, out, light, equip, attack, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
         pose.popPose();
     }
 }
