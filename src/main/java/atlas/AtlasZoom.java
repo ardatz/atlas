@@ -15,6 +15,8 @@ public final class AtlasZoom {
     private static double chosen = DEFAULT;
     private static double current = 1.0;
     private static long lastNanos;
+    /** 0: the hands are where they belong, 1: both are out of the picture. */
+    private static float aside;
 
     private AtlasZoom() {
     }
@@ -29,6 +31,7 @@ public final class AtlasZoom {
         double dt = lastNanos == 0L ? 0.016 : Math.min(0.1, (now - lastNanos) / 1.0e9);
         lastNanos = now;
         boolean on = active();
+        aside = Motion.reduced() ? (on ? 1 : 0) : Motion.clamp01(aside + (float) dt / (on ? 0.20f : -0.26f));
         double target = on ? chosen : 1.0;
         // eased on a log scale, so zooming in and out feels equally quick at any strength
         current = Math.exp(Math.log(current) + (Math.log(target) - Math.log(current)) * (Motion.none() ? 1.0 : 1.0 - Math.exp(-dt * 14.0)));
@@ -37,6 +40,11 @@ public final class AtlasZoom {
             chosen = DEFAULT;
         }
         return (float) current;
+    }
+
+    /** How far the hands have moved out to their sides to leave the view free. */
+    public static float aside() {
+        return aside;
     }
 
     public static double current() {

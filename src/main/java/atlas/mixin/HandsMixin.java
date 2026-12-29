@@ -1,7 +1,11 @@
 package atlas.mixin;
 
+import atlas.AtlasZoom;
+import atlas.Motion;
 import atlas.world.Flight;
 import atlas.world.Hands;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -33,6 +37,24 @@ public abstract class HandsMixin {
         if (away > 0) {
             pose.translate(0, -away * 0.9f, -away * 0.25f);
         }
+    }
+
+    /** Zooming, each hand leaves to its own side with what it holds. */
+    @WrapMethod(method = "submitArmWithItem")
+    private void atlas$aside(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partial, float xRot, InteractionHand hand, float attack,
+                             ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector out, int light, Operation<Void> original) {
+        float aside = AtlasZoom.aside();
+        if (aside >= 1) {
+            return;
+        }
+        pose.pushPose();
+        if (aside > 0) {
+            boolean right = player.avatarRenderState == null || (player.avatarRenderState.mainArm == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
+            float way = Motion.smooth(aside) * 1.7f;
+            pose.translate(right ? way : -way, 0, 0);
+        }
+        original.call(player, state, partial, xRot, hand, attack, stack, equip, pose, out, light);
+        pose.popPose();
     }
 
     @Inject(method = "submitArmWithItem", at = @At("HEAD"))

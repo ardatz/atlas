@@ -62,6 +62,11 @@ public abstract class HudMixin {
         }
     }
 
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    private void atlas$bookGoes(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+        atlas.Books.after(g);
+    }
+
     /** The first drawing of the game screen takes long, too; it happens behind the resting loading picture. */
     @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "extractRenderState", require = 0,
             at = @At(value = "CONSTANT", args = "classValue=net/minecraft/client/gui/screens/LevelLoadingScreen", ordinal = 0))

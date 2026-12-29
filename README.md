@@ -22,6 +22,8 @@ It is a client-side Fabric mod for Minecraft 26.3. Nothing is sent to servers an
   settings.
 - **Hands**: the game's own arm stays when you hold something in the main hand, and holds it. A shield is held by a
   grip on its inner side. An empty hand is exactly the game's.
+- **Containers and books**: every chest, copper chest, barrel and shulker box opens in its own material. Books open, turn
+  their pages and close.
 - **F5**: the camera flies to its new place instead of cutting, and does not pass through blocks.
 - **Loading**: long work at startup, on entering and on leaving a world is cut into pieces so the picture keeps moving, and
   the world is only shown once it runs evenly.

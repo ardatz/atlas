@@ -10,6 +10,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +41,9 @@ public final class Packs {
         long frame;
         int over = -1;
         AbstractContainerMenu menu;
+        /** The block this was opened from, if it is known. */
+        Block block;
+        boolean asked;
     }
 
     private static final class Flying {
@@ -126,10 +134,66 @@ public final class Packs {
 
     // ---- the objects -------------------------------------------------------------------------------------------------
 
+    private static Block used;
+    private static long usedAt;
+
+    public static void used(Block block) {
+        used = block;
+        usedAt = System.nanoTime();
+    }
+
+    /** All chests open the same screen; the block that was clicked tells which one it is. Null for carts, boats and menus of servers. */
+    private static Block block(AbstractContainerScreen<?> s) {
+        State st = ((Has) s).atlas$pack();
+        if (!st.asked) {
+            st.asked = true;
+            Block b = System.nanoTime() - usedAt < 3_000_000_000L ? used : null;
+            used = null;
+            boolean fits = s instanceof ShulkerBoxScreen ? b instanceof ShulkerBoxBlock
+                    : s instanceof ContainerScreen && (title(s).contains("ender") ? b instanceof EnderChestBlock : b instanceof ChestBlock || b instanceof BarrelBlock);
+            st.block = fits ? b : null;
+        }
+        return st.block;
+    }
+
+    private static String title(AbstractContainerScreen<?> s) {
+        return s.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents c ? c.getKey() : "";
+    }
+
+    private static final Map<Block, Mats[]> OPENED = new java.util.HashMap<>();
+
+    private static Mats[] look(Block block) {
+        return OPENED.computeIfAbsent(block, b -> {
+            String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath();
+            Mats m = null;
+            if (b instanceof ShulkerBoxBlock) {
+                m = Mats.PURPUR;
+                for (Mats x : Mats.values()) {
+                    if (x.id.getPath().equals("block/" + n)) {
+                        m = x;
+                    }
+                }
+            } else if (n.contains("copper")) {
+                m = n.contains("oxidized") ? Mats.OXIDE : n.contains("weathered") ? Mats.COPPER2 : n.contains("exposed") ? Mats.COPPER1 : Mats.COPPER;
+            } else if (n.contains("trapped")) {
+                m = Mats.TRAPPED;
+            } else if (b instanceof BarrelBlock) {
+                return new Mats[]{Mats.SPRUCE, Mats.BARREL_TOP, Mats.BARREL};
+            } else if (b instanceof EnderChestBlock) {
+                m = Mats.OBSIDIAN;
+            }
+            return m == null ? new Mats[]{Mats.PLANKS, Mats.CHEST, Mats.CHEST} : new Mats[]{m, m, m};
+        });
+    }
+
     private static final Map<Class<?>, Mats[]> LOOK = new WeakHashMap<>();
 
     /** Panel material, then lid and side of the block that stands for it. */
     private static Mats[] look(AbstractContainerScreen<?> s) {
+        Block b = block(s);
+        if (b != null) {
+            return look(b);
+        }
         if (s instanceof ContainerScreen) {
             String t = s.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents c ? c.getKey() : "";
             if (t.contains("ender")) {
@@ -166,6 +230,10 @@ public final class Packs {
 
     /** The block that was opened, as itself. */
     private static ItemStack emblem(AbstractContainerScreen<?> s) {
+        Block b = block(s);
+        if (b != null) {
+            return EMBLEM.computeIfAbsent(b.toString(), n -> new ItemStack(b));
+        }
         String key = s.getClass().getSimpleName();
         if (s instanceof ContainerScreen || key.startsWith("Dispenser")) {
             key += s.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents c ? c.getKey() : "";
@@ -598,7 +666,8 @@ public final class Packs {
         rim.rect(x - back, edge - 1, x + w + back, edge, 0x70FFFFFF);
         rim.draw(g);
         if (c > 0.05f) {
-            Slab.cube(g, Mats.IRON, Mats.IRON, x + w * 0.5f, y1, 10, 0.785f, 0.4f, 1.1f, 1);
+            Mats latch = mat == Mats.TRAPPED ? Mats.REDSTONE : mat == Mats.COPPER || mat == Mats.COPPER1 || mat == Mats.COPPER2 || mat == Mats.OXIDE ? mat : Mats.IRON;
+            Slab.cube(g, latch, latch, x + w * 0.5f, y1, 10, 0.785f, 0.4f, 1.1f, 1);
         }
     }
 

@@ -22,6 +22,8 @@ değiştirmez.
   pencere boyutlarında yerini korur, tek tek ya da topluca sıfırlanır. **H** tuşuyla ya da Atlas ayarlarından açılır.
 - **Eller**: ana elinde bir şey varken oyunun kendi kolu yerinde kalır ve onu tutar. Kalkan iç yüzündeki tutamaktan
   tutulur. Boş el oyundakinin aynısıdır.
+- **Sandıklar ve kitaplar**: her sandık, bakır sandık, fıçı ve shulker kutusu kendi malzemesiyle açılır. Kitaplar açılır,
+  sayfaları çevrilir ve kapanır.
 - **F5**: kamera bir anda geçmek yerine yeni yerine uçar ve blokların içinden geçmez.
 - **Yükleme**: açılışta, dünyaya girerken ve çıkarken uzun işler parçalara bölünür, görüntü akmaya devam eder; dünya
   ancak düzgün akmaya başlayınca gösterilir.

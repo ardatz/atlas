@@ -31,12 +31,15 @@ public final class Hands {
     private static final float BLOCK = 1.3f;
     /** How much lower than the empty hand a full one is held, so that it leaves the view free. */
     private static final float LOWER = 0.15f;
+    /** Food at the mouth against food in the hand. */
+    private static final float BITE = 0.42f;
     /** How far above the middle of a shield its handle is, in its pixels: it hangs low, the fist stays in sight. */
     public static final float BAR = 5;
 
     /** Where something is held. */
     private static final class Grip {
         final Vector3f at = new Vector3f();
+        final Vector3f mid = new Vector3f(0.5f);
         /** The palm lies under it instead of closing round it. */
         boolean under;
         /** A block, large as it is. */
@@ -132,6 +135,11 @@ public final class Hands {
         ItemUseAnimation use = stack.getUseAnimation();
         if (free < 1 && (use == ItemUseAnimation.EAT || use == ItemUseAnimation.DRINK)) {
             mouth(pose, 1 - free);
+            POSE.set(pose.last());
+            item.layers[0].applyTransform(POSE);
+            POSE.pose().transformPosition(g.mid, AT); // in the space of the picture
+            pose.last().pose().invert(ARM).transformPosition(AT);
+            pose.last().pose().translate(AT).scale(1 - (1 - BITE) * (1 - free)).translate(-AT.x, -AT.y, -AT.z);
         }
         if (crossbow && free < 1) { // the game's own pose seen from the game's own angle, only higher in the picture, or the hand under it would be below it
             POSE.set(pose.last());
@@ -157,7 +165,7 @@ public final class Hands {
     /** Food and drink go to the mouth, which is below the picture's middle, not to the eyes. */
     public static void mouth(PoseStack pose, float how) {
         BASE.invert(INV);
-        ARM.set(BASE).translate(0, -0.25f * how, 0).mul(INV).mul(pose.last().pose());
+        ARM.set(BASE).translate(0, -0.12f * how, 0).mul(INV).mul(pose.last().pose());
         pose.last().pose().set(ARM);
     }
 
@@ -263,6 +271,7 @@ public final class Hands {
             g.at.set(0.5f, 0.3f, 0.5f);
             return g;
         }
+        g.mid.set(lo).add(hi).mul(0.5f);
         boolean flat = hi.z - lo.z < 0.13f;
         if (stack.is(Items.BOW)) {
             g.wide = true;
