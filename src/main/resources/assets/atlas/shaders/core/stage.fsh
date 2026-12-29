@@ -73,7 +73,7 @@ void main() {
                 (vnoise(cell * 0.8 - t * 0.4 + 40.0) - 0.5) * 0.34 + (vnoise(cell * 2.7 + t * 0.8) - 0.5) * 0.16));
         vec3 bounce = reflect(dir, wave);
         bounce.y = abs(bounce.y);
-        float fresnel = min(0.03 + 0.85 * pow(1.0 - max(dot(-dir, wave), 0.0), 5.0), 0.34);
+        float fresnel = min(0.03 + 0.85 * pow(1.0 - max(dot(-dir, wave), 0.0), 5.0), 0.7);
         vec3 deep = albedo * (SkyTop.rgb * 0.95 + SunColor.rgb * 0.30 * shade) * open;
         // the body of the water keeps its own blue under a warm sky
         deep += vec3(0.010, 0.060, 0.105) * open * (0.35 + dot(SkyLow.rgb + SkyTop.rgb, vec3(0.5))) * (0.75 + 0.25 * shade);
@@ -81,7 +81,7 @@ void main() {
         color = mix(deep, skyColor(bounce) * (0.35 + 0.65 * open), fresnel) + SunColor.rgb * glint;
         color += albedo * (warm + torch);
         color = withFog(color * modulate.rgb, world);
-        fragColor = vec4(color, clamp(0.62 + fresnel, 0.0, 1.0) * modulate.a);
+        fragColor = vec4(color, clamp(0.62 + fresnel, 0.0, 1.0));
         return;
     }
     color = albedo * (SunColor.rgb * toSun * shade + ambient + warm + torch);

@@ -4,8 +4,10 @@ import atlas.Atlas;
 import atlas.Rows;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,6 +24,14 @@ public abstract class ListMixin {
         if (!Atlas.off()) {
             Rows.floor(g, (AbstractSelectionList<?>) (Object) this, this.atlas$rows);
             ci.cancel();
+        }
+    }
+
+    /** The statistics have no background of their own. */
+    @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
+    private void atlas$bare(GuiGraphicsExtractor g, int mouseX, int mouseY, float a, CallbackInfo ci) {
+        if (!Atlas.off() && Minecraft.getInstance().gui.screen() instanceof StatsScreen) {
+            Rows.floor(g, (AbstractSelectionList<?>) (Object) this, this.atlas$rows);
         }
     }
 

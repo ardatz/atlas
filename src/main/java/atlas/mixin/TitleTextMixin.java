@@ -37,7 +37,7 @@ public class TitleTextMixin {
         // where a search box stands beside the name, the name ends where it always did
         boolean beside = s.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.components.EditBox e && Math.abs(e.getY() - self.getY()) < 12
                 && e.getX() >= self.getX());
-        float scale = Math.min(1.7f, (s.width - 20) / Math.max(1, Type.heavyWidth(text, 1)));
+        float scale = Math.min(self.getY() < 8 ? 1.25f : 1.7f, (s.width - 20) / Math.max(1, Type.heavyWidth(text, 1)));
         float x = beside ? self.getX() + self.getWidth() - Type.heavyWidth(text, scale) - 4 : self.getX() + self.getWidth() * 0.5f - Type.heavyWidth(text, scale) * 0.5f;
         Type.heavy(g, text, Math.max(4, x), self.getY() + self.getHeight() * 0.5f - 3.7f * scale - (1 - t) * 16, scale, Slab.alpha(Paints.TEXT, Motion.clamp01(t)));
         ci.cancel();

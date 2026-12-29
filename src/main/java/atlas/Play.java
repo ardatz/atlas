@@ -821,6 +821,7 @@ public final class Play {
     private static final String[] INFO = {"", "", ""};
     private static long infoTick = -1;
     private static boolean night;
+    private static final Motion.Spring CORNER = new Motion.Spring(1, 200, 26);
     private static final Motion.Spring SKY = new Motion.Spring(0, 60, 14);
 
     public static void info(GuiGraphicsExtractor g) {
@@ -839,6 +840,13 @@ public final class Play {
             INFO[2] = AtlasLang.t(night ? "Sabaha " : "Geceye ") + s / 60 + ":" + pad((int) (s % 60));
         }
         float n = SKY.to(night ? 1 : 0);
+        // full screens have the top corner to themselves
+        float away = 1 - Motion.clamp01(CORNER.to(MC.gui.screen() == null || MC.gui.screen().isInGameUi() ? 1 : 0));
+        if (away > 0.98f) {
+            return;
+        }
+        g.pose().pushMatrix();
+        g.pose().translate(0, -40 * away);
         Mesh m = Mesh.ink();
         m.across(0, 6, 112, 32, 0x78000000, 0);
         m.glow(15, 19, 17, Slab.mix(0x70FFC040, 0x506080FF, Motion.clamp01(n)));
@@ -848,6 +856,7 @@ public final class Play {
         Type.heavy(g, INFO[1], 29, 9, 1.2f, Paints.TEXT);
         Type.draw(g, INFO[2], 31 + Type.heavyWidth(INFO[1], 1.2f) + 3, 11, 0.75f, Paints.SOFT);
         Type.draw(g, INFO[0], 29, 21, 0.9f, 0xFFD8DBE6);
+        g.pose().popMatrix();
     }
 
     private static String pad(int v) {
