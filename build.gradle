@@ -6,12 +6,5 @@ dependencies {
     minecraft 'com.mojang:minecraft:26.3'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
 }
-// -Pdev adds the local test harness in src/dev, which is never committed or shipped
-if (project.hasProperty('dev')) sourceSets.main.java.srcDir 'src/dev/java'
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.encoding = 'UTF-8' }
 jar { from('LICENSE') }
-processResources {
-    if (project.hasProperty('dev')) {
-        filesMatching('atlas.mixins.json') { filter { it.replace('"GuiMixin"', '"GuiMixin", "DevMixin", "DevFovMixin"') } }
-    }
-}

@@ -84,7 +84,7 @@ public final class Hands {
         reach = 1 - free;
         Grip g = grip(item, stack);
         BASE.invert(INV);
-        if (free > 0.001f && !crossbow) { // a crossbow stays exactly where the game has it
+        if (free > 0.001f && !crossbow) { // a crossbow at rest stays exactly where the game has it
             POSE.pose().identity().translate(side * 0.56f, -0.52f, -0.72f);
             POSE.normal().identity();
             item.layers[0].applyTransform(POSE);
@@ -103,12 +103,23 @@ public final class Hands {
                 TURN.rotationTo(BLADE, UP);
                 TURN.slerp(STILL, 1 - free);
             }
-            ARM.set(BASE).translate((FIST.x - AT.x) * free, (FIST.y - AT.y) * free, (FIST.z - AT.z) * free)
-                    .translate(AT).rotate(TURN).translate(-AT.x, -AT.y, -AT.z).mul(INV).mul(pose.last().pose());
-            pose.last().pose().set(ARM);
+            // changed where it rests, so that the game's own swing then carries it as it carries everything else
+            pose.last().pose().translate(-side * 0.56f, 0.52f, 0.72f)
+                    .translate((FIST.x - AT.x) * free, (FIST.y - AT.y) * free, (FIST.z - AT.z) * free)
+                    .translate(AT).rotate(TURN).translate(-AT.x, -AT.y, -AT.z)
+                    .translate(side * 0.56f, -0.52f, -0.72f);
         }
         if (free < 1 && stack.is(Items.BOW)) { // drawn: further off and further in, so that all of it is in the picture
             ARM.set(BASE).translate(side * -0.16f * (1 - free), -0.17f * (1 - free), -0.30f * (1 - free)).mul(INV).mul(pose.last().pose());
+            pose.last().pose().set(ARM);
+        }
+        if (crossbow && free < 1) { // the game's own pose seen from the game's own angle, only higher in the picture, or the hand under it would be below it
+            POSE.set(pose.last());
+            item.layers[0].applyTransform(POSE);
+            INV.mul(POSE.pose(), ARM);
+            ARM.transformPosition(g.at, AT);
+            float away = 0.2f * (1 - free) / AT.length();
+            ARM.set(BASE).rotateX(0.19f * (1 - free)).translate(AT.x * away, AT.y * away, AT.z * away).mul(INV).mul(pose.last().pose());
             pose.last().pose().set(ARM);
         }
         POSE.set(pose.last());
@@ -116,7 +127,7 @@ public final class Hands {
         INV.mul(POSE.pose(), ARM);
         ARM.transformPosition(g.at, AT);
         if (crossbow) { // under the stock, touching it, and a little to the side the arm comes from
-            AT.add(side * 0.05f, -ABOVE, 0);
+            AT.add(side * (CrossbowItem.isCharged(stack) ? 0.11f : 0.05f), -ABOVE, 0);
         }
         if (g.under) {
             AT.add(side * 0.03f, 0.03f, 0.17f); // under the near edge, where it can be seen
