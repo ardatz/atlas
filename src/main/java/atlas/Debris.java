@@ -21,6 +21,9 @@ public final class Debris {
     private static final Mats[] BIT_MAT = new Mats[MAX];
     private static int next;
     private static float until;
+    /** Real time of the newest bit, and how long after it nothing may be left, however slowly frames come. */
+    private static long thrown;
+    private static final long LIMIT = 1_500_000_000L;
     private static float quiet;
 
     private Debris() {
@@ -88,6 +91,7 @@ public final class Debris {
         b[6] = shade;
         b[7] = ((float) Math.random() - 0.5f) * 14;
         until = Math.max(until, Motion.time() + LIFE + delay);
+        thrown = System.nanoTime();
     }
 
     /** A few chips where something was pressed. */
@@ -110,7 +114,12 @@ public final class Debris {
 
     public static void draw(GuiGraphicsExtractor g) {
         float now = Motion.time();
-        if (now > until) {
+        if (until == 0) {
+            return;
+        }
+        if (now > until || System.nanoTime() - thrown > LIMIT) {
+            until = 0;
+            java.util.Arrays.fill(BIT_MAT, null);
             return;
         }
         Mesh m = Mesh.stone();

@@ -5,20 +5,38 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** The step from the menu world into the game: the last picture breaks into blocks that fall away from the view. */
 public final class Shards {
-    private static float start = -10;
+    private static final float LENGTH = 0.95f;
+    /** Real time after which nothing of it may be left, however slowly frames come. */
+    private static final float LIMIT = 1.5f;
+
+    private static boolean on;
+    private static long asked;
+    /** When its first frame was drawn; 0 before that. */
+    private static long start;
 
     private Shards() {
     }
 
+    /** Only if the menu world was on the screen just now: an older picture has nothing to do with what is being left. */
     public static void go() {
-        start = Motion.reduced() ? -10 : Motion.time();
+        on = !Motion.reduced() && Stage.fresh();
+        asked = System.nanoTime();
+        start = 0;
     }
 
     public static void draw(GuiGraphicsExtractor g) {
-        float t = (Motion.time() - start) / 0.95f;
-        if (t >= 1 || start < 0) {
+        if (!on) {
             return;
         }
-        Stage.shards(g, Math.max(0, t));
+        long now = System.nanoTime();
+        if (start == 0) {
+            start = now;
+        }
+        float t = (now - start) / 1.0e9f / LENGTH;
+        if (t >= 1 || (now - asked) / 1.0e9f > LIMIT) {
+            on = false;
+            return;
+        }
+        Stage.shards(g, t);
     }
 }

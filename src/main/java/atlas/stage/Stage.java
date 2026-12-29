@@ -72,6 +72,7 @@ public final class Stage {
     private static long wanted = -10;
     private static long moved = -1;
     private static boolean paint;
+    private static long painted = -10;
     private static float guiWidth;
     private static float guiHeight;
 
@@ -231,6 +232,7 @@ public final class Stage {
             if (atlas != null) {
                 PAINT.judge(Motion.dt());
                 PAINT.render(VIEW, land, PROPS, atlas);
+                painted = Motion.frameId();
             }
         } catch (RuntimeException e) {
             failed = true;
@@ -451,6 +453,11 @@ public final class Stage {
     }
 
     // ---- without the world -------------------------------------------------------------------------------------------
+
+    /** Whether the menu world was on the screen a moment ago. */
+    public static boolean fresh() {
+        return Motion.frameId() - painted <= 5;
+    }
 
     /** The last picture of the menu world, cut into blocks; {@code t} from whole to gone. */
     public static void shards(GuiGraphicsExtractor g, float t) {
