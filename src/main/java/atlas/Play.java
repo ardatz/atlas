@@ -124,7 +124,7 @@ public final class Play {
         open(g, Layout.Part.BELT, beltLeft, beltTop - 18, beltRight - beltLeft, 42);
         if (!Layout.Part.BELT.moved()) {
             Mesh glow = Mesh.ink();
-            glow.gradient(beltLeft - 60, g.guiHeight() - 46, beltRight + 60, g.guiHeight(), 0, 0x70000000);
+            glow.soft(beltLeft - 52, g.guiHeight() - 44, beltRight + 52, g.guiHeight() + 40, 58, 40, 0x48000000);
             glow.draw(g);
         }
         for (int i = 0; i < 9; i++) {
@@ -231,8 +231,8 @@ public final class Play {
             level.to(share);
             jolt.to(0);
             hold -= Motion.dt();
-            if (hold <= 0) {
-                ghost = Math.max(share, ghost - Motion.dt() * 0.6f);
+            if (hold <= 0 || Motion.none()) {
+                ghost = Motion.none() ? share : Math.max(share, ghost - Motion.dt() * 0.6f);
             }
             y += Math.clamp(jolt.value, -5, 5);
             Mesh m = Mesh.ink();
@@ -244,7 +244,7 @@ public final class Play {
                 span(m, x, y, w, h, full, gx, fromRight, 0xC0FFF4E0);
             }
             if (preview > full) {
-                float pulse = 0.35f + 0.25f * (float) Math.sin(Motion.time() * 5);
+                float pulse = 0.35f + 0.25f * (float) Math.sin(Motion.wave() * 5);
                 span(m, x, y, w, h, full, Motion.clamp01(preview), fromRight, Slab.alpha(color, pulse));
             }
             m.draw(g);
@@ -259,8 +259,8 @@ public final class Play {
                     float b = Math.min(len, a + 6);
                     float x0 = fromRight ? x + w - b : x + a;
                     float x1 = fromRight ? x + w - a : x + b;
-                    float ya = y + 1 + (float) Math.sin(Motion.time() * 3.1f + x0 * 0.28f) * slosh * Motion.idle();
-                    float yb = y + 1 + (float) Math.sin(Motion.time() * 3.1f + x1 * 0.28f) * slosh * Motion.idle();
+                    float ya = y + 1 + (float) Math.sin(Motion.wave() * 3.1f + x0 * 0.28f) * slosh * Motion.idle();
+                    float yb = y + 1 + (float) Math.sin(Motion.wave() * 3.1f + x1 * 0.28f) * slosh * Motion.idle();
                     float u = (i % 3) / 3.0f;
                     float du = s.getU1() - s.getU0();
                     float u0 = s.getU0() + du * u;
@@ -334,7 +334,7 @@ public final class Play {
             }
             boolean first = before < 0;
             if (!first && value > before + 0.01f) {
-                wave = 0; // a ripple runs along them when life comes back
+                wave = Motion.reduced() ? 9999 : 0; // a ripple runs along them when life comes back
             }
             before = value;
             wave += Motion.dt() * 22;
@@ -365,7 +365,7 @@ public final class Play {
                 float cy = y + 5 - row * gap;
                 if (!Motion.reduced()) {
                     if (shiver) {
-                        cy += (float) Math.sin(Motion.time() * 27 + i * 2.3f) * 0.75f;
+                        cy += (float) Math.sin(Motion.wave() * 27 + i * 2.3f) * 0.75f;
                     }
                     float d = wave - column;
                     if (d > 0 && d < 3) {
@@ -374,12 +374,12 @@ public final class Play {
                     cy -= pop[i] * 2;
                 }
                 float size = 11.6f * (1 + Math.abs(pop[i]) * 0.35f);
-                float turn = pop[i] * 1.2f + (float) Math.sin(Motion.time() * 0.9f + i * 0.5f) * 0.22f * Motion.idle();
+                float turn = pop[i] * 1.2f + (float) Math.sin(Motion.wave() * 0.9f + i * 0.5f) * 0.22f * Motion.idle();
                 int c = golden ? 0xFFFFC22E : color;
                 c = Slab.mix(c, 0xFFFFFFFF, Math.max(0, -pop[i]) * 0.8f);
                 if (meat) {
                     if (gain > 0 && fill[i] < 1 && value + gain > i * 2) {
-                        float pulse = 0.35f + 0.25f * (float) Math.sin(Motion.time() * 5);
+                        float pulse = 0.35f + 0.25f * (float) Math.sin(Motion.wave() * 5);
                         Icons.haunch(m, cx, cy, size, turn, Math.min(1, (value + gain - i * 2) * 0.5f), Slab.alpha(c, pulse));
                         if (fill[i] <= 0) {
                             continue;
@@ -433,7 +433,7 @@ public final class Play {
         float max = made ? 20 : Math.max((float) p.getAttributeValue(Attributes.MAX_HEALTH), Math.max(1, health));
         float gold = made ? 4 : p.getAbsorptionAmount();
         int color = made ? 0xFFF0353F : p.hasEffect(MobEffects.WITHER) ? 0xFF4A3F4E : p.hasEffect(MobEffects.POISON) ? 0xFF8BC43A : p.isFullyFrozen() ? 0xFF7FD6FF : 0xFFF0353F;
-        float low = health <= max * 0.25f ? 0.5f + 0.5f * (float) Math.sin(Motion.time() * 9) : 0;
+        float low = health <= max * 0.25f ? 0.5f + 0.5f * (float) Math.sin(Motion.wave() * 9) : 0;
         LivingEntity mount = !made && p.getVehicle() instanceof LivingEntity v && v.showVehicleHealth() ? v : null;
         boolean ridden = made || mount != null;
         float mh = made ? 22 : mount == null ? 0 : Math.max(0, mount.getHealth());
@@ -476,10 +476,10 @@ public final class Play {
             m.draw(g);
         }
         float rate = 1.1f + (1 - health / max) * 2.2f; // the heart hurries when there is less of it
-        float beat = (float) Math.pow(Math.max(0, Math.sin(Motion.time() * rate * 3.1f)), 8) * Motion.idle();
+        float beat = (float) Math.pow(Math.max(0, Math.sin(Motion.wave() * rate * 3.1f)), 8) * Motion.idle();
         Mesh ends = Mesh.ink();
         ends.glow(lx - 6, y + 5, 13 + beat * 6, Slab.alpha(color, 0.35f));
-        Icons.heart(ends, lx - 6, y + 5 + LIFE.shift(), 15 + beat * 3.4f, (float) Math.sin(Motion.time() * 1.3f) * 0.5f * Motion.idle(), 1, color);
+        Icons.heart(ends, lx - 6, y + 5 + LIFE.shift(), 15 + beat * 3.4f, (float) Math.sin(Motion.wave() * 1.3f) * 0.5f * Motion.idle(), 1, color);
         ends.draw(g);
         if (Atlas.Set.NUMBERS.on()) {
             int key = Math.round(health * 2) * 4096 + Math.round(gold * 2);
@@ -504,8 +504,8 @@ public final class Play {
         FOOD.draw(g, rx, y, w, h, food / 20.0f, food, queasy ? 0xFF8E9A45 : 0xFFF29A2C, true, after);
         ends = Mesh.ink();
         float hop = Math.max(0, FOOD.jolt.value) * 0.6f;
-        Icons.halo(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), full > 0.004f ? Math.max(0.12f, full) : 0, gild);
-        Icons.haunch(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), 1, meat);
+        Icons.halo(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.wave() * 1.1f + 2) * 0.5f * Motion.idle(), full > 0.004f ? Math.max(0.12f, full) : 0, gild);
+        Icons.haunch(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.wave() * 1.1f + 2) * 0.5f * Motion.idle(), 1, meat);
         ends.draw(g);
         if (Atlas.Set.NUMBERS.on()) {
             if (food != FOOD.textKey) {
@@ -532,7 +532,7 @@ public final class Play {
     private static final Motion.Spring SATED = new Motion.Spring(0, 90, 18);
 
     private static int glow() {
-        return Slab.mix(0xFFFFD23C, 0xFFFFF3B0, 0.5f + 0.5f * (float) Math.sin(Motion.time() * 2.4f) * Motion.idle());
+        return Slab.mix(0xFFFFD23C, 0xFFFFF3B0, 0.5f + 0.5f * (float) Math.sin(Motion.wave() * 2.4f) * Motion.idle());
     }
 
     private static void air(GuiGraphicsExtractor g, Player p, float rx, float up, float w) {
@@ -547,7 +547,7 @@ public final class Play {
             for (int i = 0; i < 10; i++) {
                 float on = Motion.clamp01(left - i);
                 float bx = rx + w - 4 - i * (w - 8) / 9;
-                float by = up - 2 + (float) Math.sin(Motion.time() * 4 + i) * 0.9f * Motion.idle();
+                float by = up - 2 + (float) Math.sin(Motion.wave() * 4 + i) * 0.9f * Motion.idle();
                 float r = (1.4f + on * 1.6f) * wet;
                 m.arc(bx, by, r - 0.9f, r, 0, 6.2832f, Slab.alpha(Paints.COOL, wet * (0.25f + on * 0.75f)));
                 if (on > 0.5f) {
@@ -573,7 +573,7 @@ public final class Play {
         Mesh icons = Mesh.ink();
         for (EquipmentSlot e : WORN) {
             if (made) {
-                Icons.plate(icons, at, y - 2.8f, 11, (float) Math.sin(Motion.time() * 1.2f + at) * 0.3f * Motion.idle(), e == EquipmentSlot.HEAD ? 0xFFFFC93C : 0xFFD5DCE8);
+                Icons.plate(icons, at, y - 2.8f, 11, (float) Math.sin(Motion.wave() * 1.2f + at) * 0.3f * Motion.idle(), e == EquipmentSlot.HEAD ? 0xFFFFC93C : 0xFFD5DCE8);
                 at += 12.5f;
                 continue;
             }
@@ -584,9 +584,9 @@ public final class Play {
             float worn = s.isDamageableItem() ? 1 - s.getDamageValue() / (float) s.getMaxDamage() : 1;
             int color = metal(s);
             if (worn < 0.12f) {
-                color = Slab.mix(color, 0xFFFF4030, 0.5f + 0.5f * (float) Math.sin(Motion.time() * 8));
+                color = Slab.mix(color, 0xFFFF4030, 0.5f + 0.5f * (float) Math.sin(Motion.wave() * 8));
             }
-            Icons.plate(icons, at, y - 2.8f, 11, (float) Math.sin(Motion.time() * 1.2f + at) * 0.3f * Motion.idle(), color);
+            Icons.plate(icons, at, y - 2.8f, 11, (float) Math.sin(Motion.wave() * 1.2f + at) * 0.3f * Motion.idle(), color);
             at += 12.5f;
         }
         icons.draw(g);
@@ -648,7 +648,7 @@ public final class Play {
         float end = beltLeft + 1 + w * Motion.clamp01(share);
         m.across(beltLeft + 1, y, end, y + 1.7f, Slab.mix(color, 0xFF103010, 0.55f), color);
         m.glow(end, y + 0.8f, 7, Slab.alpha(color, 0.6f));
-        float run = beltLeft + 1 + w * ((Motion.time() * 0.35f) % 1.0f);
+        float run = beltLeft + 1 + w * ((Motion.wave() * 0.35f) % 1.0f);
         if (run < end) {
             m.rect(run, y, Math.min(end, run + 5), y + 1.7f, 0x90FFFFFF);
         }
@@ -694,8 +694,7 @@ public final class Play {
         g.pose().translate(g.guiWidth() * 0.5f, above(g) - 12 + (1 - in) * 9);
         g.pose().scale(1.15f, 1.15f * Math.clamp(in, 0.05f, 1.2f));
         Mesh m = Mesh.ink();
-        m.across(-w * 0.5f - 18, -2, 0, 11, 0, Slab.alpha(0x90080A10, a));
-        m.across(0, -2, w * 0.5f + 18, 11, Slab.alpha(0x90080A10, a), 0);
+        m.soft(-w * 0.5f - 22, -7, w * 0.5f + 22, 16, 28, 7, Slab.alpha(0x90080A10, a));
         m.draw(g);
         g.text(MC.font, name, -w / 2, 1, Slab.alpha(-1, a), true);
         g.pose().popMatrix();
@@ -798,7 +797,7 @@ public final class Play {
         if (made && !Layout.editing || MC.debugEntries.isOverlayVisible() && !Layout.editing || !Atlas.Set.HORIZON.on()) {
             return;
         }
-        float yaw = made ? (float) Math.sin(Motion.time() * 0.3f) * 40 : MC.gameRenderer.mainCamera().yRot();
+        float yaw = made ? (float) Math.sin(Motion.wave() * 0.3f) * 40 : MC.gameRenderer.mainCamera().yRot();
         // it trails the head a little, like something with weight
         lookYaw = lookSet && !Motion.reduced() ? lookYaw + Mth.wrapDegrees(yaw - lookYaw) * (1 - (float) Math.exp(-Motion.dt() * 22)) : yaw;
         lookSet = true;
@@ -808,8 +807,7 @@ public final class Play {
         horizonEnd = Layout.Part.COMPASS.moved() ? 4 : 30;
         Layout.push(g, Layout.Part.COMPASS, cx - half, 3, half * 2, 27);
         Mesh m = Mesh.ink();
-        m.across(cx - half, y - 9, cx, y + 7, 0, 0x5A000000);
-        m.across(cx, y - 9, cx + half, y + 7, 0x5A000000, 0);
+        m.soft(cx - half, y - 24, cx + half, y + 15, half * 0.8f, 12, 0x5A000000);
         for (int d = -90; d <= 90; d += 5) {
             float deg = Math.round(lookYaw / 5) * 5 + d;
             float off = Mth.wrapDegrees(deg - lookYaw) / 80.0f;
@@ -848,7 +846,7 @@ public final class Play {
             float x = bend(cx, half, edge);
             float fy = y + edge * edge * 6 + 3;
             float focus = Motion.clamp01(1 - Math.abs(off) * 5);
-            float hop = (float) Math.abs(Math.sin(Motion.time() * 2.2f + i)) * 1.6f * Motion.idle();
+            float hop = (float) Math.abs(Math.sin(Motion.wave() * 2.2f + i)) * 1.6f * Motion.idle();
             Mesh q = Mesh.ink();
             q.quad(x, fy - hop, x - 2.6f, fy + 3.4f - hop, x, fy + 6.8f - hop, x + 2.6f, fy + 3.4f - hop, f.color());
             if (f.locked()) {
@@ -934,11 +932,11 @@ public final class Play {
             g.pose().translate(0, -40 * away);
         }
         Mesh m = Mesh.ink();
-        m.across(0, 6, 112, 32, 0x78000000, 0);
+        m.soft(-60, -2, 122, 41, 60, 12, 0x6A000000);
         m.glow(15, 19, 17, Slab.mix(0x70FFC040, 0x506080FF, Motion.clamp01(n)));
         m.draw(g);
         Mats mat = night ? Mats.QUARTZ : Mats.GLOW;
-        Slab.cube(g, mat, mat, 15, 19, 11, 0.785f + n * 3.1416f + Motion.time() * 0.2f * Motion.idle(), 0.5f, 1.15f, 1);
+        Slab.cube(g, mat, mat, 15, 19, 11, 0.785f + n * 3.1416f + Motion.wave() * 0.2f * Motion.idle(), 0.5f, 1.15f, 1);
         Type.heavy(g, INFO[1], 29, 9, 1.2f, Paints.TEXT);
         Type.draw(g, INFO[2], 31 + Type.heavyWidth(INFO[1], 1.2f) + 3, 11, 0.75f, Paints.SOFT);
         Type.draw(g, INFO[0], 29, 21, 0.9f, 0xFFD8DBE6);
@@ -988,7 +986,7 @@ public final class Play {
             boolean good = e.getEffect().value().isBeneficial();
             int tone = good ? 0xFF7CF0B0 : 0xFFFF7A6A;
             boolean ending = e.endsWithin(200);
-            float a = ending ? 0.6f + 0.4f * (float) Math.sin(Motion.time() * 10) : 1;
+            float a = ending ? 0.6f + 0.4f * (float) Math.sin(Motion.wave() * 10) : 1;
             Slab.draw(g, Mats.PANEL, x, y, 20, 20, 7, 0.5f, 1, 1);
             float left = e.isInfiniteDuration() ? 1 : Motion.clamp01(e.getDuration() / s[1]);
             Mesh m = Mesh.ink();
@@ -1111,7 +1109,7 @@ public final class Play {
         float in = Motion.reduced() ? 1 : Motion.outBack((Motion.time() - saidAt) / 0.3f);
         float a = Motion.clamp01(time / 12.0f);
         int w = MC.font.width(text);
-        int color = rainbow ? 0xFF000000 | Mth.hsvToRgb((Motion.time() * 0.4f) % 1, 0.6f, 1) : -1;
+        int color = rainbow ? 0xFF000000 | Mth.hsvToRgb((Motion.wave() * 0.4f) % 1, 0.6f, 1) : -1;
         Layout.push(g, Layout.Part.MESSAGE, (g.guiWidth() - w) * 0.5f - 8, above(g) - 31, w + 16, 16);
         g.pose().translate(g.guiWidth() * 0.5f, above(g) - 27);
         g.pose().scale(Math.clamp(in, 0.1f, 1.15f), 1);
@@ -1140,8 +1138,7 @@ public final class Play {
         g.pose().translate(g.guiWidth() * 0.5f, g.guiHeight() * 0.5f - 46 - (1 - in) * 26);
         Mesh m = Mesh.ink();
         float bw = (w * s * 0.5f + 60) * in;
-        m.across(-bw, -4, 0, 9 * s + 4, 0, Slab.alpha(0x80060810, alpha));
-        m.across(0, -4, bw, 9 * s + 4, Slab.alpha(0x80060810, alpha), 0);
+        m.soft(-bw, -12, bw, 9 * s + 12, bw * 0.8f, 12, Slab.alpha(0x80060810, alpha));
         m.rect(-bw * 0.6f, 9 * s + 4, bw * 0.6f, 9 * s + 5.5f, Slab.alpha(Paints.WARM, alpha * in));
         m.draw(g);
         g.pose().pushMatrix();

@@ -211,7 +211,7 @@ public final class Servers extends Reel<Servers.Gate> {
         super.world(g, mouseX, mouseY);
         if (shown.isEmpty()) { // an unlit frame waits for its first server
             centre(0, at);
-            Sets.portal(at[0], 34.0f, at[2], 0.12f * (float) Math.sin(Motion.time() * 0.3f) * Motion.idle(), 1.34f, 0.08f, 0.3f, 1.0f, 0.8f, 1.0f, Motion.outCubic(in(0.1f, 0.8f)));
+            Sets.portal(at[0], 34.0f, at[2], 0.12f * (float) Math.sin(Motion.wave() * 0.3f) * Motion.idle(), 1.34f, 0.08f, 0.3f, 1.0f, 0.8f, 1.0f, Motion.outCubic(in(0.1f, 0.8f)));
         }
     }
 
@@ -226,7 +226,7 @@ public final class Servers extends Reel<Servers.Gate> {
                 1.3f - good * 0.7f, 0.7f + good * 0.4f, 1.0f, in);
         if (s.state == 0) { // sparks run around the frame while the server is being asked
             for (int i = 0; i < 3; i++) {
-                float a = Motion.time() * 2.4f + i * 2.094f;
+                float a = Motion.wave() * 2.4f + i * 2.094f;
                 Sets.block("SEA", at[0] + (float) Math.cos(a) * 3.3f, at[1] + (float) Math.sin(a) * 4.0f, at[2] + 0.8f, 0.4f, a, a, 1.4f);
             }
         }

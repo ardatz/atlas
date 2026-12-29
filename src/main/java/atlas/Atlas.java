@@ -11,8 +11,8 @@ import java.util.Properties;
 /** The settings of the mod. Every one is a number so that one screen can show them all. */
 public final class Atlas {
     public enum Set {
-        /** 0 reduced, 1 calm, 2 full. */
-        MOTION("motion", 2, 3),
+        /** 0 off, 1 reduced, 2 medium, 3 full. */
+        MOTION("animation", 3, 4),
         SOUND("sound", 1, 2),
         /** The real camera moves while the game is paused or the inventory is open. */
         CAMERA("camera", 1, 2),
@@ -75,6 +75,10 @@ public final class Atlas {
         Properties p = new Properties();
         try (Reader r = Files.newBufferedReader(file())) {
             p.load(r);
+            String old = p.getProperty("motion"); // up to the first 2.0.0: reduced, calm, full
+            if (old != null && p.getProperty(Set.MOTION.key) == null) {
+                p.setProperty(Set.MOTION.key, Integer.toString(Integer.parseInt(old.trim()) + 1));
+            }
             for (Set s : Set.values()) {
                 String v = p.getProperty(s.key);
                 if (v != null) {

@@ -10,8 +10,25 @@ public final class Intro {
             "#..#..#...#...#..#....#", "#..#..#...#...#..#....#", "#..#..#...###.#..#.###."};
     private static float shown;
     private static long seen = -100;
+    private static int even;
+    private static long before;
+    private static long first;
 
     private Intro() {
+    }
+
+    /** 0 for the very first frames of the game, which never come evenly: the name starts to build when they do. */
+    public static float flow() {
+        if (even >= 5) {
+            return 1;
+        }
+        long now = System.nanoTime();
+        even = now - before < 34_000_000L || before != 0 && now - first > 700_000_000L ? even + 1 : 0;
+        if (first == 0) {
+            first = now;
+        }
+        before = now;
+        return 0;
     }
 
     public static void draw(GuiGraphicsExtractor g, float progress, float alpha) {
@@ -31,7 +48,7 @@ public final class Intro {
         float s = Math.min(w * 0.62f / cols, h * 0.34f / rows);
         float x0 = (w - cols * s) * 0.5f;
         float y0 = h * 0.30f;
-        float time = Motion.time();
+        float time = Motion.wave();
         Mesh m = Mesh.ink();
         int total = 0;
         for (String r : ROWS) {
@@ -46,6 +63,7 @@ public final class Intro {
                     continue;
                 }
                 float t = Motion.clamp01((shown * 1.06f - laid / (float) total) * total / 9.0f);
+                t = Motion.none() && t > 0 ? 1 : t;
                 laid++;
                 float x = x0 + c * s;
                 float y = y0 + r * s;
@@ -80,6 +98,7 @@ public final class Intro {
         int n = cols;
         for (int i = 0; i < n; i++) {
             float lit = Motion.clamp01(shown * n - i);
+            lit = Motion.none() ? Math.round(lit) : lit;
             float bx = x0 + i * s;
             float up = lit * (1 - lit) * s * 2;
             m.rect(bx + s * 0.1f, by - up, bx + s * 0.9f, by + s * 0.36f - up, Slab.alpha(Slab.mix(0xFF2A3044, 0xFFFFC65A, lit), alpha));

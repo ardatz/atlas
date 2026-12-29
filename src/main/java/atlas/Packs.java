@@ -303,6 +303,14 @@ public final class Packs {
             }
             well(q, x + s.x + o, y + s.y + o, size, st.lift[i], out || belt(s) && i == -1);
         }
+        if (screen instanceof atlas.mixin.BinSlotAccessor c) { // the slot that destroys what is put into it
+            Slot bin = c.atlas$bin();
+            int i = bin == null ? -1 : menu.slots.indexOf(bin);
+            if (i >= 0 && bin.isActive()) {
+                float in = wave(age, bin);
+                Icons.bin(q, x + bin.x + 8, y + bin.y + 8, 15 * Math.min(1.1f, in) + st.lift[i], Motion.clamp01(st.lift[i]), in);
+            }
+        }
         parts(g, q, screen, x, y);
         q.draw(g);
         extras(g, screen, x, y);
@@ -310,7 +318,7 @@ public final class Packs {
         float hop = Motion.outBack((age - 0.15f) / 0.4f);
         float size = 21 * hop;
         if (!creative && size > 0.5f) {
-            float t = Motion.time();
+            float t = Motion.wave();
             float k = size / 16 * 1.12f;
             g.pose().pushMatrix();
             g.pose().translate(x + 3, y + 1 - (float) Math.sin(t * 1.6f) * 1.2f * Motion.idle());
@@ -373,18 +381,12 @@ public final class Packs {
             }
             case "SmithingScreen" -> recess(m, x + 121, y + 20, 40, 56);
             case "CreativeModeInventoryScreen" -> {
-                if (CreativeModeInventoryScreenView.scrolls()) {
+                if (!((CreativeModeInventoryScreen) s).isInventoryOpen()) { // that tab has the bin there and nothing to scroll
                     recess(m, x + 175, y + 18, 12, 112);
                 }
             }
             default -> {
             }
-        }
-    }
-
-    private static final class CreativeModeInventoryScreenView {
-        static boolean scrolls() {
-            return true;
         }
     }
 
@@ -527,7 +529,7 @@ public final class Packs {
             waits |= f.to == i;
         }
         float k = Math.max(0.001f, in) * (1 + lift * 0.18f + (pop > 0 ? pop * 0.3f : 0)) * (waits ? 0.55f : 1);
-        float tilt = lift > 0.02f ? (float) Math.sin(Motion.time() * 5) * 0.06f * lift * Motion.idle() : 0;
+        float tilt = lift > 0.02f ? (float) Math.sin(Motion.wave() * 5) * 0.06f * lift * Motion.idle() : 0;
         g.pose().translate(s.x + 8, s.y + 8 - lift * 2 - Math.max(0, pop) * 3);
         g.pose().rotate(tilt);
         g.pose().scale(k, k);

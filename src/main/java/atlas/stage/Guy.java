@@ -84,7 +84,7 @@ final class Guy {
         } catch (IllegalStateException e) {
             return;
         }
-        float time = Motion.time();
+        float time = Motion.wave();
         float breath = (float) Math.sin(time * 1.6f) * 0.012f * Motion.idle();
         float[] at = new float[3];
         float lookYaw = 0;

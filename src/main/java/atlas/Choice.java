@@ -58,8 +58,8 @@ public class Choice extends AbstractButton {
         float in = f.content();
         float x = getX();
         float y = getY();
-        turn += Motion.dt() * hover * 2.6f;
-        float rest = 0.62f + (float) Math.sin(Motion.time() * 0.6f + y * 0.05f) * 0.14f * Motion.idle();
+        turn += Motion.spin() * hover * 2.6f;
+        float rest = 0.62f; // still: a picture made of pixels that turns ever so slowly only shimmers
         if (look == Look.LINE) {
             float cube = Math.min(16, height * 0.5f) * (1 + hover * 0.22f);
             float cx = x + 17;
@@ -73,7 +73,7 @@ public class Choice extends AbstractButton {
             glow.glow(cx, cy, 24, Slab.alpha(Paints.WARM, 0.34f * slide * in));
             glow.draw(g);
             float drop = (1 - in) * -18;
-            Slab.cube(g, top, side, cx, cy + drop - (float) Math.sin(Motion.time() * 5) * 0.8f * slide, cube, rest + turn, 0.5f,
+            Slab.cube(g, top, side, cx, cy + drop - (float) Math.sin(Motion.wave() * 5) * 0.8f * slide, cube, rest + turn, 0.5f,
                     0.85f + slide * 0.35f, in);
             float shift = 38 + slide * 7 - (1 - in) * 16;
             float ty = y + height * 0.5f - 3.6f * textScale - slide * 3.0f * (caption.isEmpty() ? 0 : 1);

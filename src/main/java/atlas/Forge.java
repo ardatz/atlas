@@ -128,6 +128,10 @@ public final class Forge extends Room {
         private final float[] at = new float[3];
         private float turn;
         private boolean up;
+        /** Where it is seen, between the whole pixels its clickable area is rounded to. */
+        private float midX;
+        private float seenY;
+        private float unit;
 
         Pad(int n, Mats top, Mats side, String vox, String name, Runnable action) {
             super(0, 0, 84, 84, Component.literal(name));
@@ -139,9 +143,10 @@ public final class Forge extends Room {
             this.action = action;
             int col = n % 5;
             int row = n / 5;
-            int step = Math.min(112, (width - 40) / 5);
-            setX(width / 2 + (col - 2) * step - 42);
-            setY((int) (height * 0.46f) + (row == 0 ? -88 : 8));
+            // the room's size, not that of this button
+            int step = Math.min(112, (Forge.this.width - 40) / 5);
+            setX(Forge.this.width / 2 + (col - 2) * step - 42);
+            setY((int) (Forge.this.height * 0.46f) + (row == 0 ? -88 : 8));
         }
 
         /** Steps the piston and puts it into the hall; the clickable area follows what is seen. */
@@ -152,7 +157,7 @@ public final class Forge extends Room {
                 Sfx.piston(over);
             }
             float r = rise.to(over ? 1 : 0);
-            turn += Motion.dt() * (0.15f * Motion.idle() + Math.max(0, r) * 1.6f);
+            turn += Motion.spin() * (Math.max(0, r) * 1.6f);
             int col = n % 5;
             int row = n / 5;
             float x = 40 + (col - 2) * (row == 0 ? 6.4f : 5.2f);
@@ -177,18 +182,22 @@ public final class Forge extends Room {
                 setY((int) (at[1] - s * 1.9f));
                 width = half * 2;
                 height = (int) (s * 3.8f) + 12;
+                midX = at[0];
+                seenY = at[1] - s * 1.9f;
+                unit = s;
             }
         }
 
         @Override
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
             float in = in(0.25f + n * 0.05f, 0.3f);
-            float cx = getX() + width * 0.5f;
+            boolean hall = minecraft.level == null;
+            float cx = hall ? midX : getX() + width * 0.5f;
             float r = rise.value;
             float y = getY() + height - 12;
             if (minecraft.level != null) {
                 r = rise.to(isHoveredOrFocused() ? 1 : 0);
-                turn += Motion.dt() * (0.2f * Motion.idle() + r * 1.8f);
+                turn += Motion.spin() * (r * 1.8f);
                 float pop = Motion.outBack(in);
                 float c = getY() + 36;
                 Slab.draw(g, Mats.PANEL, cx - 26, c + 14, 52, 14, 20, 0.6f, in, 1);
@@ -202,12 +211,10 @@ public final class Forge extends Room {
             }
             int color = Slab.mix(Paints.TEXT, 0xFFFFE2A8, Motion.clamp01(r));
             // the name is a plate fixed to the front of the piston, never wider than its own column
-            boolean hall = minecraft.level == null;
-            float unit = (height - 12) / 3.8f;
             float most = Math.min(112, (Pad.this.n < 5 ? 0.92f : 1.0f) * (hall ? unit * (n < 5 ? 6.0f : 4.9f) : (Forge.this.width - 40) / 5f - 4)) - 10;
             float s = Math.min(1.0f, most / Math.max(1, Type.heavyWidth(name, 1))) * (1 + Math.max(0, r) * 0.06f);
             float w = Type.heavyWidth(name, s) + 10;
-            float ty = hall ? getY() + unit * 2.55f : y - 3;
+            float ty = hall ? seenY + unit * 2.55f : y - 3;
             ty += (1 - in) * 8;
             Slab.draw(g, r > 0.5f ? Mats.COPPER : Mats.PANEL, cx - w * 0.5f, ty, w, 13, 7, 0.55f + Math.max(0, r) * 0.3f, in, 1);
             Type.heavy(g, name, cx, ty + 6.5f - 3.6f * s, s, Slab.alpha(color, in), 0.5f);

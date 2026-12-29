@@ -11,7 +11,7 @@ public final class Shards {
     }
 
     public static void go() {
-        start = Motion.time();
+        start = Motion.reduced() ? -10 : Motion.time();
     }
 
     public static void draw(GuiGraphicsExtractor g) {

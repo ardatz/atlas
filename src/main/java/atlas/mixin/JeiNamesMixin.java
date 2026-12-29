@@ -15,6 +15,11 @@ import java.util.Locale;
 @Pseudo
 @Mixin(targets = "mezz.jei.gui.ingredients.ListElementInfo", remap = false)
 public abstract class JeiNamesMixin {
+    @Inject(method = "getTooltipStrings", at = @At("HEAD"), remap = false, require = 0)
+    private void atlas$between(CallbackInfoReturnable<java.util.Set<String>> cir) {
+        atlas.Pump.beat();
+    }
+
     @Inject(method = "createNames", at = @At("RETURN"), cancellable = true, remap = false, require = 0)
     private void atlas$otherLanguage(CallbackInfoReturnable<List<String>> cir) {
         List<String> names = new ArrayList<>(cir.getReturnValue());

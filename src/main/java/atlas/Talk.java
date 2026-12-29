@@ -129,7 +129,7 @@ public final class Talk {
     public static void dusk(GuiGraphicsExtractor g, float w, float h) {
         float age = since();
         float in = Motion.outCubic(age / 1.3f);
-        float beat = (float) Math.pow(Math.max(0, Math.sin(Motion.time() * 2.2f)), 6) * Motion.idle() * Math.max(0.15f, 1 - age * 0.12f);
+        float beat = (float) Math.pow(Math.max(0, Math.sin(Motion.wave() * 2.2f)), 6) * Motion.idle() * Math.max(0.15f, 1 - age * 0.12f);
         Mesh m = Mesh.ink();
         m.gradient(0, 0, w, h, Slab.alpha(0xFF10060C, 0.45f * in), Slab.alpha(0xFF38060C, 0.72f * in));
         float rx = w * (0.55f - 0.33f * in);
@@ -142,7 +142,7 @@ public final class Talk {
         m.glow(w * 0.5f, h * 0.42f, h * (0.5f + beat * 0.06f), Slab.alpha(0xFFFF2A20, (0.16f + beat * 0.12f) * in));
         // embers that rise out of the dark
         for (int i = 0; i < 36; i++) {
-            float t = (Motion.time() * (0.05f + Motion.hash(i) * 0.07f) + Motion.hash(i + 50)) % 1;
+            float t = (Motion.wave() * (0.05f + Motion.hash(i) * 0.07f) + Motion.hash(i + 50)) % 1;
             float x = Motion.hash(i + 100) * w + (float) Math.sin(t * 9 + i) * 7;
             float s = 0.8f + Motion.hash(i + 150) * 1.4f;
             m.rect(x, h * (1 - t), x + s, h * (1 - t) + s, Slab.alpha(0xFFFF7A3A, (1 - t) * 0.8f * in * (Motion.idle() > 0 ? 1 : 0)));

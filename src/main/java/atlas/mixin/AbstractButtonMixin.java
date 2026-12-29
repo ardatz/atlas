@@ -62,7 +62,7 @@ public abstract class AbstractButtonMixin extends AbstractWidget.WithInactiveMes
             ci.cancel();
         } else if ((Object) this instanceof CycleButton<?> c && c.getValue() instanceof Boolean) {
             // the lamp keeps its end of the button to itself
-            int right = this.getX() + this.getWidth() - 18;
+            int right = this.getX() + this.getWidth() - 21;
             output.acceptScrolling(this.getMessage(), this.getX() + this.getWidth() / 2, this.getX() + 3, right, this.getY(), this.getY() + this.getHeight());
             ci.cancel();
         }

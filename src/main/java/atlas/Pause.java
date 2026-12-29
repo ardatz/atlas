@@ -47,7 +47,7 @@ public final class Pause extends Room {
         l.add(new Object[]{Mats.BOOKS, Mats.BOOKS, I18n.get("gui.stats"), (Runnable) () -> go(new StatsScreen(this, minecraft.player.getStats()))});
         l.add(new Object[]{Mats.PISTON_TOP, Mats.PISTON, I18n.get("menu.options").replace("...", ""),
                 (Runnable) () -> go(new OptionsScreen(this, minecraft.options))});
-        l.add(new Object[]{Mats.COMMAND, Mats.COMMAND, I18n.get("menu.worldOptions").replace("...", ""),
+        l.add(new Object[]{Mats.COMMAND, Mats.COMMAND, I18n.get("options.worldOptions.button").replace("...", ""),
                 (Runnable) () -> go(new WorldOptionsScreen(this, minecraft.level))});
         l.add(new Object[]{Mats.BEE, Mats.BEE, I18n.get("gui.socialInteractions.title"), (Runnable) () -> go(new SocialInteractionsScreen(this))});
         if (FabricLoader.getInstance().isModLoaded("modmenu")) {
@@ -157,7 +157,7 @@ public final class Pause extends Room {
             float press = Paints.feel(this).press.value;
             float y = getY() + (1 - Motion.outBack(in)) * 110 - h * 7;
             float cx = getX() + width * 0.5f;
-            turn += Motion.dt() * h * 2.4f;
+            turn += Motion.spin() * h * 2.4f;
             Slab.draw(g, Mats.PANEL, getX(), y, width, height, 24 + h * 14, 0.66f + h * 0.2f, 1, 1);
             Mesh m = Mesh.ink();
             m.rect(getX() + 4, y + 4, getX() + width - 4, y + height - 4, 0x8C0A0C12);

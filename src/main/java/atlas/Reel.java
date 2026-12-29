@@ -184,7 +184,7 @@ public abstract class Reel<T> extends Room {
 
     private void arrow(GuiGraphicsExtractor g, float x, float y, int side, int mouseX, int mouseY, float a) {
         boolean over = Math.hypot(mouseX - x, mouseY - y) < 18;
-        float push = (float) Math.sin(Motion.time() * 3) * 1.5f * Motion.idle() + (over ? 3 : 0);
+        float push = (float) Math.sin(Motion.wave() * 3) * 1.5f * Motion.idle() + (over ? 3 : 0);
         x += side * push;
         Mesh m = Mesh.ink();
         int c = Slab.alpha(over ? Paints.WARM : Paints.TEXT, a * (over ? 1 : 0.7f));

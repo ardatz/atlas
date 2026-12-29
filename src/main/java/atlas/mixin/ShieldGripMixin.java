@@ -36,7 +36,7 @@ public class ShieldGripMixin {
             mesh.getRoot().addOrReplaceChild("handle", CubeListBuilder.create()
                     .texOffs(31, 5).addBox(-0.5F, -3.0F, 2.0F, 1.0F, 6.0F, 1.0F)
                     .texOffs(29, 3).addBox(-0.5F, -3.0F, -1.0F, 1.0F, 1.0F, 3.0F)
-                    .texOffs(29, 3).addBox(-0.5F, 2.0F, -1.0F, 1.0F, 1.0F, 3.0F), PartPose.rotation(0, 0, (float) Math.PI / 2)); // across the forearm
+                    .texOffs(29, 3).addBox(-0.5F, 2.0F, -1.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0, -Hands.BAR, 0, 0, 0, (float) Math.PI / 2)); // across the forearm
             ModelPart handle = LayerDefinition.create(mesh, 64, 64).bakeRoot().getChild("handle");
             this.atlas$slim = new ShieldModel(new ModelPart(List.of(), Map.of("plate", model.plate(), "handle", handle)));
         }

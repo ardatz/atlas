@@ -41,7 +41,7 @@ public abstract class GuiMixin {
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;applyCursor(Lcom/mojang/blaze3d/platform/Window;)V"))
     private void atlas$last(DeltaTracker delta, boolean level, boolean loaded, CallbackInfo ci, @com.llamalad7.mixinextras.sugar.Local net.minecraft.client.gui.GuiGraphicsExtractor g) {
-        if (!Atlas.off()) {
+        if (!Atlas.off() && !atlas.Pump.bare()) {
             g.nextStratum();
             atlas.Shards.draw(g);
             if (this.screen == null) {

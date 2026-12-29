@@ -180,10 +180,10 @@ public final class Worlds extends Reel<Worlds.Isle> {
             return;
         }
         w.hover = Motion.ease(w.hover, hover, 9);
-        w.build = Math.min(in, w.build + Motion.dt() * 1.4f);
+        w.build = Motion.none() ? 1 : Math.min(in, w.build + Motion.dt() * 1.4f);
         centre(o, at);
         float front = Motion.clamp01(1 - Math.abs(o));
-        float t = Motion.time();
+        float t = Motion.wave();
         p.build = w.build;
         p.matrix.translation(at[0], at[1] + ((float) Math.sin(t * 0.8f + w.name.hashCode()) * 0.35f + front * 0.5f) * Motion.idle() + w.hover * 0.8f, at[2])
                 .rotateY(t * 0.10f * Motion.idle() + w.name.hashCode() % 7 + front * 0.5f).scale(0.92f + front * 0.16f + w.hover * 0.05f);
@@ -199,7 +199,7 @@ public final class Worlds extends Reel<Worlds.Isle> {
             float[] f = FAR[i];
             Prop p = Sets.island("far" + i, false);
             if (p != null && p.ready()) {
-                float t = Motion.time();
+                float t = Motion.wave();
                 p.build = Motion.outCubic(in(0.2f + i * 0.12f, 1.1f));
                 p.matrix.translation(88 + f[0], 172 + f[1] + (float) Math.sin(t * 0.5f + i * 2) * 0.6f * Motion.idle(), 88 + f[2])
                         .rotateY(i * 1.3f + t * 0.03f * Motion.idle()).scale(f[3]);

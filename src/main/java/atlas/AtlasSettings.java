@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 /** Atlas's own switches: three columns of plates with a lamp each. */
 public final class AtlasSettings extends Room {
     private static final Object[][] COLUMNS = {
-            {"Arayüz", Atlas.Set.MOTION, "Hareket", Atlas.Set.SOUND, "Dokunma sesleri", Atlas.Set.QUALITY, "Menü dünyası",
+            {"Arayüz", Atlas.Set.MOTION, "Animasyonlar", Atlas.Set.SOUND, "Dokunma sesleri", Atlas.Set.QUALITY, "Menü dünyası",
                     Atlas.Set.CAMERA, "Menüde kamera", Atlas.Set.MOUSE, "Fare kısayolları", Atlas.Set.FLIGHT, "F5 kamera uçuşu",
                     Atlas.Set.HANDS, "Gerçekçi eller", Atlas.Set.LEAN, "Bakış ağırlığı"},
             {"Oyun ekranı", Atlas.Set.HOTBAR, "Eşya çubuğu", Atlas.Set.VITALS, "Can ve açlık", Atlas.Set.NUMBERS, "Sayılar",
@@ -48,8 +48,10 @@ public final class AtlasSettings extends Room {
             }
             x += w + 10;
         }
-        addRenderableWidget(new Choice(width / 2 - 164, height - 34, 160, 24, Choice.Look.PLATE, Mats.CARTOGRAPHY_TOP, Mats.CARTOGRAPHY_TOP,
-                AtlasLang.t("Ekran düzeni"), "", () -> minecraft.gui.setScreen(new HudEditor(this))));
+        Choice layout = new Choice(width / 2 - 164, height - 34, 160, 24, Choice.Look.PLATE, Mats.CARTOGRAPHY_TOP, Mats.CARTOGRAPHY_TOP,
+                AtlasLang.t("Ekran düzeni"), "", () -> minecraft.gui.setScreen(new HudEditor(this)));
+        layout.textScale = 1.1f;
+        addRenderableWidget(layout);
         Choice done = new Choice(width / 2 + 4, height - 34, 160, 24, Choice.Look.PLATE, Mats.EMERALD, Mats.EMERALD,
                 CommonComponents.GUI_DONE.getString(), "", this::onClose);
         done.textScale = 1.1f;
@@ -87,7 +89,7 @@ public final class AtlasSettings extends Room {
 
         private String value() {
             return switch (set) {
-                case MOTION -> AtlasLang.t(set.get() == 0 ? "Azaltılmış" : set.get() == 1 ? "Sakin" : "Tam");
+                case MOTION -> AtlasLang.t(set.get() == 0 ? "Kapalı" : set.get() == 1 ? "Azaltılmış" : set.get() == 2 ? "Orta" : "Tam");
                 case QUALITY -> AtlasLang.t(set.get() == 0 ? "Otomatik" : set.get() == 1 ? "Düşük" : set.get() == 2 ? "Orta" : "Yüksek");
                 default -> "";
             };
@@ -104,7 +106,7 @@ public final class AtlasSettings extends Room {
             Feel f = Paints.feel(this);
             float lit = Motion.clamp01(f.value.value);
             Paints.button(g, f, getX(), getY(), width, height, true, 1);
-            Paints.lamp(g, f, getX() + 15, getY() + height * 0.5f, 11, set.on() || set == Atlas.Set.QUALITY || set == Atlas.Set.MOTION, f.content());
+            Paints.lamp(g, f, getX() + 15, getY() + height * 0.5f, 11, set.on() || set == Atlas.Set.QUALITY, f.content());
             String v = value();
             float right = v.isEmpty() ? 6 : Type.width(v, 1) + 12;
             Type.draw(g, Type.fit(name, width - 32 - right, 1), getX() + 30, getY() + height * 0.5f - 4, 1.0f,

@@ -29,7 +29,8 @@ public abstract class LevelLoadingScreenMixin extends Screen {
         if (Atlas.off()) {
             return;
         }
-        float p = this.loadTracker.hasProgress() ? this.loadTracker.serverProgress() : -1.0f;
+        atlas.Curtain.frame();
+        float p = atlas.Curtain.closing() ? 1.0f : this.loadTracker.hasProgress() ? this.loadTracker.serverProgress() : -1.0f;
         Voyage.draw(g, this.width, this.height, p, Component.translatable("multiplayer.downloadingTerrain").getString(),
                 this.reason == LevelLoadingScreen.Reason.NETHER_PORTAL);
         ci.cancel();

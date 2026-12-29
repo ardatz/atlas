@@ -134,6 +134,37 @@ public final class Mesh implements GuiElementRenderState {
         quad(x0, y0, x0, y1, x1, y1, x1, y0, left, left, right, right);
     }
 
+    /** A shade without an edge anywhere: full in the middle, gone at the border. */
+    public void soft(float x0, float y0, float x1, float y1, float fadeX, float fadeY, int argb) {
+        int steps = 4;
+        float[] xs = new float[steps * 2 + 2];
+        float[] ys = new float[steps * 2 + 2];
+        for (int i = 0; i <= steps; i++) {
+            float t = i / (float) steps;
+            xs[i] = x0 + fadeX * t;
+            xs[steps * 2 + 1 - i] = x1 - fadeX * t;
+            ys[i] = y0 + fadeY * t;
+            ys[steps * 2 + 1 - i] = y1 - fadeY * t;
+        }
+        int n = xs.length;
+        float full = argb >>> 24;
+        int[] c = new int[n * n];
+        for (int j = 0; j < n; j++) {
+            for (int i = 0; i < n; i++) {
+                float a = Motion.smooth(Math.min(i, n - 1 - i) / (float) steps) * Motion.smooth(Math.min(j, n - 1 - j) / (float) steps);
+                c[j * n + i] = Math.round(full * a) << 24 | argb & 0xFFFFFF;
+            }
+        }
+        for (int j = 0; j + 1 < n; j++) {
+            for (int i = 0; i + 1 < n; i++) {
+                int k = j * n + i;
+                if ((c[k] | c[k + 1] | c[k + n] | c[k + n + 1]) >>> 24 != 0) {
+                    quad(xs[i], ys[j], xs[i], ys[j + 1], xs[i + 1], ys[j + 1], xs[i + 1], ys[j], c[k], c[k + n], c[k + n + 1], c[k + 1]);
+                }
+            }
+        }
+    }
+
     /** A line of the given width whose edges fade over half a pixel. */
     public void line(float x0, float y0, float x1, float y1, float w, int argb) {
         float dx = x1 - x0;

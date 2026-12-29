@@ -64,7 +64,7 @@ public final class Flight {
     }
 
     public static boolean handsVisible(boolean first) {
-        return active ? DIST.value < 0.7f : first;
+        return (active ? DIST.value < 0.7f : first) && !atlas.Backdrop.covers(Minecraft.getInstance().gui.screen());
     }
 
     /** Widens the view a little while it is moving fast. */
@@ -82,7 +82,7 @@ public final class Flight {
         Minecraft mc = Minecraft.getInstance();
         if (Atlas.Set.CAMERA.on() && body == mc.player && !Motion.reduced()) {
             Screen s = mc.gui.screen();
-            if (s instanceof atlas.Pause) {
+            if (s instanceof atlas.Pause || place == Place.PAUSED && atlas.Backdrop.covers(s)) { // and stays there from one screen to the next
                 return Place.PAUSED;
             }
             if (s instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) {
@@ -140,7 +140,7 @@ public final class Flight {
             DIST.snap(place == Place.EYES ? 0 : reach);
             return;
         }
-        if (place == Place.PAUSED) {
+        if (place == Place.PAUSED && Minecraft.getInstance().gui.screen() instanceof atlas.Pause) {
             turnTo += Motion.dt() * 5;
         }
         float turn = TURN.to(turnTo);

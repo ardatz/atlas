@@ -10,6 +10,9 @@ import net.minecraft.client.gui.screens.Screen;
 public final class Backdrop {
     private static final Motion.Spring SHADE = new Motion.Spring(0, 160, 24);
     private static long shadeFrame;
+    /** Darker behind lists and buttons than behind the row of blocks of a paused game. */
+    private static float deep;
+    private static float open = -1;
 
     private Backdrop() {
     }
@@ -36,6 +39,26 @@ public final class Backdrop {
         return null;
     }
 
+    /** Settings and the like: a screen that has nothing to do with what the game screen shows, which then steps back. */
+    public static boolean covers(Screen s) {
+        return s != null && !Atlas.off() && !s.isInGameUi() && !(s instanceof net.minecraft.client.gui.screens.ChatScreen)
+                && !(s instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen)
+                && !(s instanceof net.minecraft.client.gui.screens.DeathScreen)
+                && !(s instanceof net.minecraft.client.gui.screens.LevelLoadingScreen);
+    }
+
+    /** Whether such a screen has been there long enough for the pieces of the game screen to have slid away. */
+    public static boolean covered() {
+        if (!covers(Minecraft.getInstance().gui.screen())) {
+            open = -1;
+            return false;
+        }
+        if (open < 0) {
+            open = Motion.time();
+        }
+        return Motion.reduced() || Math.abs(Motion.time() - open) > 0.4f;
+    }
+
     public static void screen(GuiGraphicsExtractor g, Screen s, int width, int height, float mx, float my) {
         if (Minecraft.getInstance().level != null) {
             game(g, width, height, 1.0f);
@@ -59,7 +82,9 @@ public final class Backdrop {
         shadeFrame = f;
         float a = Motion.clamp01(SHADE.value) * strength;
         int edge = (int) (170 * a) << 24 | 0x06070C;
-        int mid = (int) (52 * a) << 24 | 0x06070C;
+        Screen s = Minecraft.getInstance().gui.screen();
+        deep = Motion.ease(deep, covers(s) && !(s instanceof Pause) ? 1 : 0, 9);
+        int mid = (int) ((52 + 78 * deep) * a) << 24 | 0x06070C;
         Mesh m = Mesh.ink();
         float ix = width * 0.24f;
         float iy = height * 0.26f;

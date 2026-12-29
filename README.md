@@ -23,11 +23,13 @@ It is a client-side Fabric mod for Minecraft 26.3. Nothing is sent to servers an
 - **Hands**: the game's own arm stays when you hold something in the main hand, and holds it. A shield is held by a
   grip on its inner side. An empty hand is exactly the game's.
 - **F5**: the camera flies to its new place instead of cutting, and does not pass through blocks.
+- **Loading**: long work at startup, on entering and on leaving a world is cut into pieces so the picture keeps moving, and
+  the world is only shown once it runs evenly.
 - **Tools**: sorting (**Z**), search and deposit in containers, mouse shortcuts, zoom (**C**), saved places (**N**) and a
   compass that remembers your bed, your portal and where you died (**B** locks the target).
 
-Everything can be switched off in *Options, Atlas*. Motion has three strengths, one of them reduced, and
-*Original Minecraft* puts the whole interface back to the game's own.
+Everything can be switched off in *Options, Atlas*. Animations, menus included, have four levels: Off, Reduced, Medium
+and Full. *Original Minecraft* puts the whole interface back to the game's own.
 
 ![Screen layout](docs/screenshots/layout_editor.jpg)
 

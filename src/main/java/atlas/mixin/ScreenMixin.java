@@ -53,6 +53,18 @@ public abstract class ScreenMixin {
         }
     }
 
+    /** Other mods' screens that draw a background of their own still get the shade that makes their words readable. */
+    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+    private void atlas$shade(GuiGraphicsExtractor g, int mouseX, int mouseY, float a, CallbackInfo ci) {
+        Screen s = (Screen) (Object) this;
+        if (this.atlas$drawn != atlas.Motion.frameId() && !(s instanceof Room) && Backdrop.covers(s)
+                && net.minecraft.client.Minecraft.getInstance().level != null && s.getClass().getName().contains("clothconfig")) {
+            atlas$back(g);
+            g.nextStratum();
+        }
+    }
+
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("RETURN"))
     private void atlas$debris(GuiGraphicsExtractor g, int mouseX, int mouseY, float a, CallbackInfo ci) {
         if (!Atlas.off()) {

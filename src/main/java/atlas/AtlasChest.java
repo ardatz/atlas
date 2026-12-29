@@ -147,7 +147,7 @@ public final class AtlasChest {
         boolean match = !stack.isEmpty() && (fold(stack.getHoverName().getString()).contains(query)
                 || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().replace('_', ' ').contains(query));
         if (match) {
-            float pulse = 0.5f + 0.5f * (float) Math.sin(Motion.time() * 6.0f);
+            float pulse = 0.5f + 0.5f * (float) Math.sin(Motion.wave() * 6.0f);
             g.outline(slot.x - 1, slot.y - 1, 18, 18, Slab.alpha(0xFFFFC65A, 0.6f + 0.4f * pulse));
         } else {
             g.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y + 17, 0xC0101218);

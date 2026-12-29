@@ -10,8 +10,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ToastManager.class)
 public class ToastMixin {
-    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void atlas$on(GuiGraphicsExtractor g, CallbackInfo ci) {
+        if (atlas.Pump.bare()) { // its letters and pictures may just be in the middle of being replaced
+            ci.cancel();
+            return;
+        }
         Sprites.toast = true;
         atlas.Play.toasts(g);
     }

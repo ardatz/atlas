@@ -179,7 +179,7 @@ public final class Sprites {
             case BUBBLES -> {
                 Mesh m = Mesh.ink();
                 for (int i = 0; i < 7; i++) {
-                    float t = (Motion.time() * 0.9f + Motion.hash(i)) % 1;
+                    float t = (Motion.wave() * 0.9f + Motion.hash(i)) % 1;
                     float bx = x + 2 + Motion.hash(i + 20) * 8;
                     m.arc(bx, y - v + fullH * (1 - t), 0.6f, 1.6f, 0, 6.2832f, Slab.alpha(Paints.COOL, (1 - t) * 0.9f));
                 }
@@ -214,7 +214,7 @@ public final class Sprites {
         m.rect(x, y + h - 2, x + w, y + h, 0xFF14161C);
         m.glow(x + w * 0.5f, y + h * 0.6f, 11, Slab.alpha(0xFFFF8020, 0.7f * share));
         for (int i = 0; i < 5; i++) {
-            float t = Motion.time() * 5 + i * 1.7f;
+            float t = Motion.wave() * 5 + i * 1.7f;
             float tall = (h - 2) * share * (0.65f + 0.35f * (float) Math.sin(t) * Motion.idle());
             float cx = x + 1.5f + i * (w - 3) / 4;
             float wide = 1.7f;
@@ -275,7 +275,7 @@ public final class Sprites {
             }
             case TAB -> {
                 float on = glow(99, x, y, l.on);
-                Slab.draw(g, l.on ? Mats.COPPER : Mats.PANEL, x + 1, y + 1 - on * 1.5f - hot, w - 2, h - 2, 6 + on * 5, 0.5f + on * 0.32f + hot * 0.2f, 1, alpha);
+                Slab.draw(g, l.on ? Mats.COPPER : Mats.PANEL, x + 1, y + 1 - on * 1.5f - hot, w - 2, h - 2, 1.5f + on * 1.5f, 0.5f + on * 0.32f + hot * 0.2f, 1, alpha);
                 Mesh m = Mesh.ink();
                 float half = (w - 4) * 0.5f * Math.max(on, hot * 0.6f);
                 m.rect(cx - half, y + h - 3.4f, cx + half, y + h - 2, Slab.alpha(Paints.WARM, Math.max(on, hot)));
@@ -339,7 +339,7 @@ public final class Sprites {
             case NEXT, BACK, UP, DOWN -> {
                 int way = l.kind == Kind.NEXT ? 0 : l.kind == Kind.DOWN ? 1 : l.kind == Kind.BACK ? 2 : 3;
                 float r = Math.min(5.5f, Math.min(w, h) * 0.34f);
-                float sway = hot * (1.2f + (float) Math.sin(Motion.time() * 8) * 0.8f);
+                float sway = hot * (1.2f + (float) Math.sin(Motion.wave() * 8) * 0.8f);
                 float ox = way == 0 ? sway : way == 2 ? -sway : 0;
                 float oy = way == 1 ? sway : way == 3 ? -sway : 0;
                 // these sprites are 32 square with the arrow in its own corner for the up and down ones
@@ -389,7 +389,7 @@ public final class Sprites {
                 m.rect(x + 1, y + 2, x + w - 1, y + h - 3, 0x8A080A10);
                 m.across(x, y + 1, x + w * 0.6f, y + h - 2, Slab.alpha(Paints.WARM, 0.28f), 0);
                 m.rect(x, y + 1, x + 2, y + h - 2, Paints.WARM);
-                float run = (Motion.time() * 0.6f % 1.6f) * w;
+                float run = (Motion.wave() * 0.6f % 1.6f) * w;
                 m.across(x + run - 30, y + 1, x + Math.min(run, w), y + 2, 0, run < w + 30 ? 0xA0FFFFFF : 0);
                 m.glow(x + 16, cy, 17, 0x50FFC65A);
                 m.draw(g);
@@ -514,7 +514,7 @@ public final class Sprites {
         Mesh m = Mesh.ink();
         m.across(c - half, y - 0.4f, c, y + 0.4f, 0, Slab.alpha(Paints.WARM, 0.75f));
         m.across(c, y - 0.4f, c + half, y + 0.4f, Slab.alpha(Paints.WARM, 0.75f), 0);
-        float s = (float) Math.sin(Motion.time() * 0.7f) * half * 0.8f;
+        float s = (float) Math.sin(Motion.wave() * 0.7f) * half * 0.8f;
         m.glow(c + s, y, 16, 0x50FFC65A);
         m.draw(g);
     }

@@ -140,6 +140,74 @@ public final class Icons {
         shape(m, HAUNCH_RUNS, cx, cy, size, turn, 1, fill, color, Slab.alpha(0xFF2E1505, a), Slab.alpha(0xFFF4EBDA, a));
     }
 
+    private static final String[] BIN = {
+            ".#########.",
+            ".#*+|+|-|#.",
+            ".#*+|+|-|#.",
+            ".#*+|+|-|#.",
+            ".#*+|+|-|#.",
+            ".#*+|+|-|#.",
+            "..#+|+|-#..",
+            "..#######.."};
+    private static final String[] LID = {
+            "...#####...",
+            "...#...#...",
+            "###########",
+            "#**++++++-#"};
+
+    /** A red bin. Its lid opens as far as {@code open} says. */
+    public static void bin(Mesh m, float cx, float cy, float size, float open, float alpha) {
+        float px = size / 12;
+        if (px <= 0.02f || alpha <= 0.02f) {
+            return;
+        }
+        m.glow(cx, cy, size * 0.95f, Slab.alpha(0xFFFF4030, 0.40f * open * alpha));
+        float x0 = cx - 5.5f * px;
+        pixels(m, BIN, x0, cy - 2 * px, px, 0, 0, alpha);
+        // the lid turns about its left end
+        pixels(m, LID, x0, cy - 6 * px - open * px, px, -0.42f * open, 4 * px, alpha);
+    }
+
+    private static void pixels(Mesh m, String[] rows, float x, float y, float px, float turn, float pivotY, float alpha) {
+        float c = (float) Math.cos(turn);
+        float s = (float) Math.sin(turn);
+        for (int[] r : runs(rows)) {
+            int color = Slab.alpha(switch (r[3]) {
+                case '#' -> 0xFF4A0A0E;
+                case '*' -> 0xFFFF8A7A;
+                case '-' -> 0xFFB01E24;
+                case '|' -> 0xFF8A141A;
+                default -> 0xFFE0353A;
+            }, alpha);
+            float ax = r[0] * px;
+            float bx = r[1] * px;
+            float ay = r[2] * px - pivotY;
+            float by = ay + px;
+            float oy = y + pivotY;
+            m.quad(x + ax * c - ay * s, oy + ax * s + ay * c, x + ax * c - by * s, oy + ax * s + by * c,
+                    x + bx * c - by * s, oy + bx * s + by * c, x + bx * c - ay * s, oy + bx * s + ay * c, color);
+        }
+    }
+
+    /** Only the outline of a haunch, nothing inside it. The part that is not filled, on the left, is faint. */
+    public static void hollow(Mesh m, float cx, float cy, float size, float fill, int color) {
+        float px = size / 11;
+        float cut = 11 * (1 - fill);
+        for (int[] r : HAUNCH_RUNS) {
+            if (r[3] != '#' && r[3] != 'o') {
+                continue;
+            }
+            float y0 = cy + (r[2] - 5.5f) * px;
+            float mid = Math.clamp(cut, r[0], r[1]);
+            if (mid > r[0]) {
+                m.rect(cx + (r[0] - 5.5f) * px, y0, cx + (mid - 5.5f) * px, y0 + px, Slab.alpha(color, 0.3f));
+            }
+            if (mid < r[1]) {
+                m.rect(cx + (mid - 5.5f) * px, y0, cx + (r[1] - 5.5f) * px, y0 + px, color);
+            }
+        }
+    }
+
     /** Armour: a chestplate in the metal it is made of. */
     public static void plate(Mesh m, float cx, float cy, float size, float turn, int color) {
         shape(m, PLATE_RUNS, cx, cy, size, turn, 1, 1, color, Slab.mix(color, 0xFF0A0B12, 0.78f), 0);

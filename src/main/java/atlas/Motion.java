@@ -5,6 +5,9 @@ public final class Motion {
     private static long last;
     private static float dt = 0.016f;
     private static double time;
+    private static double wave;
+    private static final float[] PACE = {0, 0.5f, 0.8f, 1};
+    private static final float[] IDLE = {0, 0, 0.45f, 1};
     private static long frame;
 
     private Motion() {
@@ -17,7 +20,9 @@ public final class Motion {
             dt = Math.min(0.05f, (now - last) / 1.0e9f);
         }
         last = now;
+        dt *= Curtain.flow() * Intro.flow();
         time += dt;
+        wave += dt * PACE[level()];
         frame++;
         Mesh.recycle();
     }
@@ -35,21 +40,38 @@ public final class Motion {
         return (float) (time % 3600.0);
     }
 
+    /** The clock of everything that moves by itself. Stands still when animations are off. */
+    public static float wave() {
+        return (float) (wave % 3600.0);
+    }
+
+    /** 0 off, 1 reduced, 2 medium, 3 full. */
+    public static int level() {
+        return Atlas.Set.MOTION.get();
+    }
+
+    /** Nothing moves at all: whatever changes is simply different in the next frame. */
+    public static boolean none() {
+        return level() == 0;
+    }
+
+    /** Nothing travels or enters; at most colours and lights change over a moment. */
     public static boolean reduced() {
-        return Atlas.Set.MOTION.get() == 0;
+        return level() <= 1;
     }
 
     /** Size of idle movement: 0 when reduced. */
     public static float idle() {
-        return switch (Atlas.Set.MOTION.get()) {
-            case 0 -> 0.0f;
-            case 1 -> 0.4f;
-            default -> 1.0f;
-        };
+        return IDLE[level()];
+    }
+
+    /** Time for things that turn: none when animations are off. */
+    public static float spin() {
+        return none() ? 0 : dt;
     }
 
     public static float ease(float from, float to, float speed) {
-        return from + (to - from) * (1.0f - (float) Math.exp(-speed * dt));
+        return none() ? to : from + (to - from) * (1.0f - (float) Math.exp(-speed * dt));
     }
 
     public static float clamp01(float v) {
@@ -69,7 +91,7 @@ public final class Motion {
     /** Goes past the end and settles, like something with weight being put down. */
     public static float outBack(float t) {
         t = clamp01(t);
-        if (Atlas.Set.MOTION.get() < 2) {
+        if (level() < 3) {
             return outCubic(t);
         }
         float u = t - 1.0f;
@@ -99,13 +121,13 @@ public final class Motion {
         }
 
         public float to(float target) {
-            int mode = Atlas.Set.MOTION.get();
-            if (mode == 0) {
+            int mode = level();
+            if (mode <= 1) {
                 value = ease(value, target, 40.0f);
                 speed = 0.0f;
                 return value;
             }
-            float damp = mode == 1 ? 2.0f * (float) Math.sqrt(stiffness) : damping;
+            float damp = mode == 2 ? 2.0f * (float) Math.sqrt(stiffness) : damping;
             float step = dt / 4.0f;
             for (int i = 0; i < 4; i++) {
                 speed += ((target - value) * stiffness - speed * damp) * step;

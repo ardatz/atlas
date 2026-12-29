@@ -76,9 +76,9 @@ public final class Sets {
             DROP[i] = Motion.ease(DROP[i], near, 7.0f);
             float t = Motion.clamp01(in * 2.4f - 0.45f - i * 0.16f);
             p.build = t;
-            float bob = (float) Math.sin(Motion.time() * 1.1f + i * 0.9f) * 0.12f * Motion.idle();
+            float bob = (float) Math.sin(Motion.wave() * 1.1f + i * 0.9f) * 0.12f * Motion.idle();
             p.matrix.translation(x, 33.0f + DROP[i] * 1.6f + bob * DROP[i] + (1 - t) * 14, 72.0f)
-                    .rotateY((float) Math.sin(Motion.time() * 0.9f + i) * 0.10f * DROP[i]).scale(1.38f);
+                    .rotateY((float) Math.sin(Motion.wave() * 0.9f + i) * 0.10f * DROP[i]).scale(1.38f);
             p.tint.set(1, 1, 1, DROP[i] * 0.16f);
             Stage.add(p);
         }
@@ -103,7 +103,7 @@ public final class Sets {
             Prop p = new Prop(base.model);
             p.shadow = false;
             float span = 190;
-            float x = ((i * 47.0f + Motion.time() * (0.7f + i % 3 * 0.35f)) % span + span) % span - span / 2;
+            float x = ((i * 47.0f + Motion.wave() * (0.7f + i % 3 * 0.35f)) % span + span) % span - span / 2;
             p.matrix.translation(cx + x, cy - 13 - (i * 7 % 9), cz + 26 - i * 9.0f).scale(1.6f + i % 3 * 0.6f);
             Stage.add(p);
         }
@@ -126,7 +126,7 @@ public final class Sets {
         if (open > 0.01f) {
             Prop s = new Prop(surface.model);
             s.shadow = false;
-            float pulse = 0.9f + 0.1f * (float) Math.sin(Motion.time() * 3 + x);
+            float pulse = 0.9f + 0.1f * (float) Math.sin(Motion.wave() * 3 + x);
             s.matrix.translation(x, y + scale, z).rotateY(turn).scale(scale, scale * open, scale * 0.3f);
             s.tint.set(r, g, b, (0.6f + hover * 1.4f) * pulse);
             Stage.add(s);

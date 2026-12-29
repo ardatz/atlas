@@ -341,7 +341,7 @@ public final class Stage {
         leanX = Motion.ease(leanX, mx, 4.0f);
         leanY = Motion.ease(leanY, my, 4.0f);
         whole = Motion.ease(whole, wholeTo, 7.0f);
-        float t = Motion.time();
+        float t = Motion.wave();
         float idle = Motion.idle();
         View v = VIEW;
         v.time = t % 3600.0f;
@@ -349,14 +349,15 @@ public final class Stage {
         v.forward.set(CAM[3] - CAM[0], CAM[4] - CAM[1], CAM[5] - CAM[2]).normalize();
         v.right.set(-v.forward.z, 0, v.forward.x).normalize();
         float reach = Math.min(1.0f, CAM[7] / 40.0f);
-        float sx = (leanX * 1.5f + (float) Math.sin(t * 0.21f) * 0.55f) * idle * reach;
-        float sy = (-leanY * 0.8f + (float) Math.sin(t * 0.29f + 1.3f) * 0.30f) * idle * reach;
+        float drift = place == Place.FORGE || place == Place.WORLDS || place == Place.SERVERS ? 0 : idle; // where words hang on things, they hang still
+        float sx = (leanX * 1.5f + (float) Math.sin(t * 0.21f) * 0.55f * drift) * idle * reach;
+        float sy = (-leanY * 0.8f + (float) Math.sin(t * 0.29f + 1.3f) * 0.30f * drift) * idle * reach;
         v.eye.add(v.right.x * sx, sy, v.right.z * sx);
         v.forward.set(CAM[3] - v.eye.x, CAM[4] - v.eye.y, CAM[5] - v.eye.z).normalize();
         v.right.set(-v.forward.z, 0, v.forward.x).normalize();
         // the camera leans into its own turns
         float roll = Math.clamp((SPEED[0] * v.right.x + SPEED[2] * v.right.z) * 0.0035f, -0.10f, 0.10f) * idle
-                + (float) Math.sin(t * 0.17f) * 0.004f * idle;
+                + (float) Math.sin(t * 0.17f) * 0.004f * drift;
         v.up.set(v.right).cross(v.forward).normalize();
         Vector3f r0 = new Vector3f(v.right);
         v.right.mul((float) Math.cos(roll)).add(v.up.x * (float) Math.sin(roll), v.up.y * (float) Math.sin(roll), v.up.z * (float) Math.sin(roll));
@@ -507,7 +508,7 @@ public final class Stage {
         int alpha = (int) (a * 255) << 24;
         m.gradient(0, 0, width, height * 0.62f, alpha | 0x10182A, alpha | 0x35405C);
         m.gradient(0, height * 0.62f, width, height, alpha | 0x35405C, alpha | 0x0C0F18);
-        float t = Motion.time();
+        float t = Motion.wave();
         for (int layer = 0; layer < 3; layer++) {
             int c = alpha | (layer == 0 ? 0x2A334B : layer == 1 ? 0x1C2336 : 0x10141F);
             float size = 14 + layer * 8;

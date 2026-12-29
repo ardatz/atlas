@@ -54,12 +54,19 @@ public abstract class HudMixin {
         throw new AssertionError();
     }
 
-    /** While its pieces are being moved, that screen draws them. */
+    /** While its pieces are being moved, that screen draws them; settings are not drawn over them. */
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void atlas$apart(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
-        if (this.minecraft.gui.screen() instanceof atlas.HudEditor) {
+        if (this.minecraft.gui.screen() instanceof atlas.HudEditor || atlas.Backdrop.covered()) {
             ci.cancel();
         }
+    }
+
+    /** The first drawing of the game screen takes long, too; it happens behind the resting loading picture. */
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "extractRenderState", require = 0,
+            at = @At(value = "CONSTANT", args = "classValue=net/minecraft/client/gui/screens/LevelLoadingScreen", ordinal = 0))
+    private boolean atlas$behindTheCurtain(boolean loading) {
+        return loading && !atlas.Curtain.closing();
     }
 
     @Inject(method = "extractItemHotbar", at = @At("HEAD"), cancellable = true)
@@ -124,7 +131,9 @@ public abstract class HudMixin {
         if (Atlas.off()) {
             return;
         }
-        Play.horizon(g, delta.getGameTimeDeltaPartialTick(false));
+        if (!atlas.Backdrop.covers(this.minecraft.gui.screen())) {
+            Play.horizon(g, delta.getGameTimeDeltaPartialTick(false));
+        }
         Play.info(g);
         if (!Atlas.Set.CROSSHAIR.on() || this.minecraft.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR)) {
             return;
@@ -140,7 +149,7 @@ public abstract class HudMixin {
     @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
     private void atlas$effects(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
         if (!Atlas.off() && Atlas.Set.EFFECTS.on()) {
-            if (this.minecraft.gui.screen() == null || !this.minecraft.gui.screen().showsActiveEffects()) {
+            if (!atlas.Backdrop.covers(this.minecraft.gui.screen()) && (this.minecraft.gui.screen() == null || !this.minecraft.gui.screen().showsActiveEffects())) {
                 Play.effects(g);
             }
             ci.cancel();
@@ -177,6 +186,13 @@ public abstract class HudMixin {
     private void atlas$sidebar(GuiGraphicsExtractor g, Objective objective, CallbackInfo ci) {
         if (!Atlas.off() && Atlas.Set.SIDEBAR.on()) {
             Side.board(g, objective);
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "extractDebugOverlay", at = @At("HEAD"), cancellable = true)
+    private void atlas$noLettersYet(CallbackInfo ci) {
+        if (atlas.Pump.bare()) {
             ci.cancel();
         }
     }

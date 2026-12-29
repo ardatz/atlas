@@ -31,7 +31,7 @@ public final class AtlasZoom {
         boolean on = active();
         double target = on ? chosen : 1.0;
         // eased on a log scale, so zooming in and out feels equally quick at any strength
-        current = Math.exp(Math.log(current) + (Math.log(target) - Math.log(current)) * (1.0 - Math.exp(-dt * 14.0)));
+        current = Math.exp(Math.log(current) + (Math.log(target) - Math.log(current)) * (Motion.none() ? 1.0 : 1.0 - Math.exp(-dt * 14.0)));
         if (!on && current < 1.005) {
             current = 1.0;
             chosen = DEFAULT;

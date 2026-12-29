@@ -23,11 +23,13 @@ değiştirmez.
 - **Eller**: ana elinde bir şey varken oyunun kendi kolu yerinde kalır ve onu tutar. Kalkan iç yüzündeki tutamaktan
   tutulur. Boş el oyundakinin aynısıdır.
 - **F5**: kamera bir anda geçmek yerine yeni yerine uçar ve blokların içinden geçmez.
+- **Yükleme**: açılışta, dünyaya girerken ve çıkarken uzun işler parçalara bölünür, görüntü akmaya devam eder; dünya
+  ancak düzgün akmaya başlayınca gösterilir.
 - **Araçlar**: sandıklarda sıralama (**Z**), arama ve boşaltma, fare kısayolları, yakınlaştırma (**C**), kayıtlı yerler
   (**N**) ve yatağını, geçidini, öldüğün yeri hatırlayan pusula (**B** hedefi kilitler).
 
-Hepsi *Seçenekler, Atlas* altından kapatılabilir. Hareketin biri azaltılmış olmak üzere üç düzeyi vardır; *Orijinal
-Minecraft* bütün arayüzü oyunun kendisine döndürür.
+Hepsi *Seçenekler, Atlas* altından kapatılabilir. Menüler dahil animasyonların dört düzeyi vardır: Kapalı,
+Azaltılmış, Orta ve Tam. *Orijinal Minecraft* bütün arayüzü oyunun kendisine döndürür.
 
 ![Ekran düzeni](docs/screenshots/layout_editor.jpg)
 

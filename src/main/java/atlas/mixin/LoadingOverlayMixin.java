@@ -42,10 +42,13 @@ public class LoadingOverlayMixin {
         if (this.fadeIn && this.fadeInStart == -1L) {
             this.fadeInStart = now;
         }
-        float in = this.fadeIn ? Motion.clamp01((now - this.fadeInStart) / 260.0f) : 1.0f;
+        float in = this.fadeIn && !Motion.none() ? Motion.clamp01((now - this.fadeInStart) / 260.0f) : 1.0f;
         boolean done = this.fadeOutStart > -1L;
-        float out = done ? Motion.clamp01((now - this.fadeOutStart) / 450.0f) : 0.0f;
+        float out = done ? Motion.none() ? 1.0f : Motion.clamp01((now - this.fadeOutStart) / 450.0f) : 0.0f;
+        atlas.Pump.cover(!done && in >= 1.0f ? (LoadingOverlay) (Object) this : null);
         if (done) {
+            atlas.Pump.past((LoadingOverlay) (Object) this);
+            atlas.Warm.start();
             Stage.prepare();
         }
         if ((done || in < 1.0f) && this.minecraft.gui.screen() != null) {

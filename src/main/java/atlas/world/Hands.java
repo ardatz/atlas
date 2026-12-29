@@ -22,14 +22,26 @@ import java.util.Map;
  * goes along with it. A shield shows the arm of whichever hand has it. Everything else is left to the game.
  */
 public final class Hands {
-    /** The arm as large as the game draws it would cover what it holds. */
-    private static final float SIZE = 0.62f;
+    /** Nearly as large as the game draws the empty one. */
+    private static final float SIZE = 0.92f;
+    /** The fist is a little further from the eye than where the game lets things float; this much larger they look as large as there. */
+    private static final float TOOL = 1.55f;
+    private static final float THING = 1.25f;
+    private static final float BLOCK = 1.3f;
+    /** How much lower than the empty hand a full one is held, so that it leaves the view free. */
+    private static final float LOWER = 0.15f;
+    /** How far above the middle of a shield its handle is, in its pixels: it hangs low, the fist stays in sight. */
+    public static final float BAR = 5;
 
     /** Where something is held. */
     private static final class Grip {
         final Vector3f at = new Vector3f();
         /** The palm lies under it instead of closing round it. */
         boolean under;
+        /** A block, large as it is. */
+        boolean big;
+        /** Neither a tool nor a pole: food, ingots. */
+        boolean wide;
     }
 
     private static final Map<Object, Grip> GRIPS = new IdentityHashMap<>();
@@ -44,7 +56,6 @@ public final class Hands {
     private static final Vector3f REACH = new Vector3f(0.14f, -0.60f, 0.36f).normalize();
     /** Half of the height seen at a distance of one, with some to spare. */
     private static final float VIEW = 0.74f;
-    private static final float WORN_SIZE = 0.66f;
     private static final float LEAN = 0.26f;
     /** How far over the middle of the fist a crossbow lies, so that the two only touch. */
     private static final float ABOVE = 0.14f;
@@ -57,6 +68,9 @@ public final class Hands {
     private static final Vector3f FIST = new Vector3f();
     private static final Vector3f ELBOW = new Vector3f();
     private static final Vector3f WAY = new Vector3f();
+    /** The arm behind a shield is further from the eye in the same picture: slimmer, so that it does not hide what it holds. */
+    private static final float BEHIND = 0.70f;
+    private static float size = SIZE;
     /** How far the arm in hand follows REACH instead of the resting pose. */
     private static float reach;
 
@@ -78,19 +92,20 @@ public final class Hands {
 
     /** Brings the item to where the fist of the game's empty hand rests, unless it is being used: then it moves as the game moves it. */
     public static void take(PoseStack pose, ItemStackRenderState item, ItemStack stack, boolean right, boolean using) {
+        size = SIZE;
         int side = right ? 1 : -1;
         boolean crossbow = stack.is(Items.CROSSBOW);
         float free = 1 - Motion.clamp01(USE.to(using || crossbow && CrossbowItem.isCharged(stack) ? 1 : 0)); // a loaded one aims where the game aims it
         reach = 1 - free;
         Grip g = grip(item, stack);
         BASE.invert(INV);
-        if (free > 0.001f && !crossbow) { // a crossbow at rest stays exactly where the game has it
+        if (!crossbow) { // a crossbow at rest stays exactly where the game has it
             POSE.pose().identity().translate(side * 0.56f, -0.52f, -0.72f);
             POSE.normal().identity();
             item.layers[0].applyTransform(POSE);
             POSE.pose().transformPosition(g.at, AT);
             fist(side, 0, 0);
-            FIST.y -= g.under ? 0.05f : 0.02f;
+            FIST.y -= LOWER + (g.under ? 0.05f : 0.02f);
             FIST.x += side * 0.04f;
             TURN.identity();
             boolean bow = stack.is(Items.BOW);
@@ -106,11 +121,11 @@ public final class Hands {
             // changed where it rests, so that the game's own swing then carries it as it carries everything else
             pose.last().pose().translate(-side * 0.56f, 0.52f, 0.72f)
                     .translate((FIST.x - AT.x) * free, (FIST.y - AT.y) * free, (FIST.z - AT.z) * free)
-                    .translate(AT).rotate(TURN).translate(-AT.x, -AT.y, -AT.z)
+                    .translate(AT).rotate(TURN).scale(g.big ? BLOCK : g.wide ? THING : TOOL).translate(-AT.x, -AT.y, -AT.z)
                     .translate(side * 0.56f, -0.52f, -0.72f);
         }
         if (free < 1 && stack.is(Items.BOW)) { // drawn: further off and further in, so that all of it is in the picture
-            ARM.set(BASE).translate(side * -0.16f * (1 - free), -0.17f * (1 - free), -0.30f * (1 - free)).mul(INV).mul(pose.last().pose());
+            ARM.set(BASE).translate(side * -0.16f * (1 - free), -0.27f * (1 - free), -0.18f * (1 - free)).mul(INV).mul(pose.last().pose());
             pose.last().pose().set(ARM);
         }
         if (crossbow && free < 1) { // the game's own pose seen from the game's own angle, only higher in the picture, or the hand under it would be below it
@@ -119,7 +134,7 @@ public final class Hands {
             INV.mul(POSE.pose(), ARM);
             ARM.transformPosition(g.at, AT);
             float away = 0.2f * (1 - free) / AT.length();
-            ARM.set(BASE).rotateX(0.19f * (1 - free)).translate(AT.x * away, AT.y * away, AT.z * away).mul(INV).mul(pose.last().pose());
+            ARM.set(BASE).rotateX(0.15f * (1 - free)).translate(AT.x * away, AT.y * away, AT.z * away).mul(INV).mul(pose.last().pose());
             pose.last().pose().set(ARM);
         }
         POSE.set(pose.last());
@@ -130,28 +145,29 @@ public final class Hands {
             AT.add(side * (CrossbowItem.isCharged(stack) ? 0.11f : 0.05f), -ABOVE, 0);
         }
         if (g.under) {
-            AT.add(side * 0.03f, 0.03f, 0.17f); // under the near edge, where it can be seen
+            AT.add(side * 0.02f, 0.05f, 0.24f); // under the near edge, where it can be seen
         }
     }
 
     /** A shield is held by the handle on its inner side: low and out of the way at rest, up and across the middle against a blow. */
     public static void shield(PoseStack pose, ItemStackRenderState item, boolean right, boolean using) {
         float rest = 1 - Motion.clamp01(WORN[right ? 0 : 1].to(using ? 1 : 0));
+        size = BEHIND;
         reach = 1;
         BASE.invert(INV);
-        // where its middle is with the hand still, and where it should be: far enough away for the hand in it to be seen
+        // where its middle is with the hand still, and where it should be: as large as the game shows it, but beside the crosshair
         int side = right ? 1 : -1;
         POSE.pose().identity().translate(side * 0.56f, -0.52f, -0.72f);
         POSE.normal().identity();
         item.layers[0].applyTransform(POSE);
         POSE.pose().transformPosition(0, 0, 0, AT);
-        FIST.set(side * (0.32f + 0.38f * rest), -0.24f - 0.24f * rest, -0.92f - 0.04f * rest);
-        ARM.set(BASE).translate(FIST).scale(WORN_SIZE).translate(-AT.x, -AT.y, -AT.z).mul(INV).mul(pose.last().pose());
+        FIST.set(side * (0.54f + 0.34f * rest), -0.60f - 0.40f * rest, -0.80f);
+        ARM.set(BASE).translate(FIST).translate(-AT.x, -AT.y, -AT.z).mul(INV).mul(pose.last().pose());
         pose.last().pose().set(ARM);
         POSE.set(pose.last());
         item.layers[0].applyTransform(POSE);
         INV.mul(POSE.pose(), ARM);
-        ARM.transformPosition(0, 0, 2.5f / 16, AT); // closed round the bar of the handle
+        ARM.transformPosition(0, -BAR / 16, 2.5f / 16, AT); // closed round the bar of the handle
         slim = true;
     }
 
@@ -160,7 +176,7 @@ public final class Hands {
         int side = right ? 1 : -1;
         fist(side, attack, equip);
         ELBOW.sub(FIST);
-        float length = ELBOW.length() * SIZE;
+        float length = ELBOW.length() * size;
         ELBOW.normalize();
         TURN.rotationZ(side * LEAN);
         TURN.transform(ELBOW, WAY);
@@ -182,7 +198,7 @@ public final class Hands {
         ARM.m20(longer * WAY.z * WAY.x).m21(longer * WAY.z * WAY.y).m22(1 + longer * WAY.z * WAY.z);
         pose.last().pose().mul(ARM);
         pose.last().rotate(TURN);
-        pose.scale(SIZE, SIZE, SIZE);
+        pose.scale(size, size, size);
         pose.translate(-FIST.x, -FIST.y, -FIST.z);
     }
 
@@ -237,6 +253,7 @@ public final class Hands {
         }
         boolean flat = hi.z - lo.z < 0.13f;
         if (stack.is(Items.BOW)) {
+            g.wide = true;
             g.at.set(4.2f / 16, 11.8f / 16, 0.5f);
             return g;
         }
@@ -251,6 +268,7 @@ public final class Hands {
                 g.at.set((lo.x + hi.x) / 2, lo.y + h * (h > 1.2f ? 0.5f : 0.24f), (lo.z + hi.z) / 2);
             } else {
                 g.under = true;
+                g.big = true;
                 g.at.set((lo.x + hi.x) / 2, lo.y, (lo.z + hi.z) / 2);
             }
             return g;
@@ -289,6 +307,7 @@ public final class Hands {
                     right = Math.max(right, p.x());
                 }
             }
+            g.wide = right - left >= 0.3f;
             g.at.set((left + right) / 2, bottom + (right - left < 0.3f ? 0.6f : 1.0f) / 16, 0.5f);
         }
         return g;
