@@ -596,7 +596,7 @@ public final class Play {
         if (level > 0 && MC.gameMode.hasExperience()) {
             boolean narrow = narrow(g);
             float s = 1.15f + Math.max(0, LEVEL.value) * 0.5f;
-            float x = narrow ? g.guiWidth() * 0.5f : beltLeft - 31 + (OFF.value > 0.1f ? 0 : 14);
+            float x = narrow ? g.guiWidth() * 0.5f : beltLeft - 17;
             float ly = narrow ? beltTop - 24 : beltTop + 6;
             if (!narrow && OFF.value > 0.1f && p.getMainArm() == HumanoidArm.RIGHT) {
                 ly = beltTop - 10;

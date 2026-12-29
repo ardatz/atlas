@@ -15,7 +15,7 @@ public enum Place {
     /** The cabin and the dock from the water: languages and packs. */
     DOCK(p(92, 25.2f, 107, 119, 27.5f, 121), 44, 26, 1.4f, 0),
     /** High over the valley: making a world. */
-    SUMMIT(p(150, 74, 128, 86, 22, 62), 48, 80, 0.4f, 0),
+    SUMMIT(p(150, 74, 128, 86, 22, 62), 48, 80, 0.4f, 4),
     /** Between the pillars on the way through a portal. */
     PASSAGE(p(140, 35.6f, 33.5f, 140, 35.4f, 20), 62, 12, 0.6f, 2);
 
@@ -51,6 +51,7 @@ public enum Place {
                     0.017f, 34, 5, 0.7f, 1.25f, 0, 0);
             case 3 -> l(0.30f, 0.80f, 0.30f, 0, 1.0f, 0.5f, 0.2f, 0.05f, 0.05f, 0.08f, 0.07f, 0.05f, 0.05f, 0.075f, 0.026f, 0.012f,
                     0.016f, 5, 2, 0.4f, 1.35f, 0, 0);
+            case 4 -> clear(valley(hour));
             default -> valley(hour);
         };
     }
@@ -85,6 +86,14 @@ public enum Place {
             return blend(DAY, DUSK, (h - 15.5f) / 1.5f);
         }
         return h < 19.5f ? DUSK : blend(DUSK, NIGHT, (h - 19.5f) / 2);
+    }
+
+    /** From high above, mist on the lake would only be a white hole in the picture. */
+    private static float[] clear(float[] from) {
+        float[] r = from.clone();
+        r[16] *= 0.75f;
+        r[19] *= 0.12f;
+        return r;
     }
 
     static float[] blend(float[] a, float[] b, float t) {

@@ -55,7 +55,15 @@ public abstract class AbstractButtonMixin extends AbstractWidget.WithInactiveMes
 
     @Inject(method = "extractDefaultLabel", at = @At("HEAD"), cancellable = true)
     private void atlas$label(ActiveTextCollector output, CallbackInfo ci) {
-        if (!Atlas.off() && Paints.feel(this).content() < 0.35f) {
+        if (Atlas.off()) {
+            return;
+        }
+        if (Paints.feel(this).content() < 0.35f) {
+            ci.cancel();
+        } else if ((Object) this instanceof CycleButton<?> c && c.getValue() instanceof Boolean) {
+            // the lamp keeps its end of the button to itself
+            int right = this.getX() + this.getWidth() - 18;
+            output.acceptScrolling(this.getMessage(), this.getX() + this.getWidth() / 2, this.getX() + 3, right, this.getY(), this.getY() + this.getHeight());
             ci.cancel();
         }
     }

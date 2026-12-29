@@ -75,7 +75,7 @@ public final class Paints {
         if (a < 0.02f) {
             return;
         }
-        float size = Math.min(12.0f, h * 0.62f);
+        float size = Math.min(9.0f, h * 0.44f);
         float left = x + 3;
         float right = x + w - 3;
         float at = left + size * 0.5f + (right - left - size) * Math.clamp(v, -0.02f, 1.02f);
@@ -96,7 +96,7 @@ public final class Paints {
         }
         m.draw(g);
         float roll = (at - left) / size * 1.5708f;
-        Slab.cube(g, Mats.HONEY, Mats.HONEY, at, bar - size * 0.32f - hover * 0.8f, size * (0.80f + hover * 0.12f), roll, 0.42f,
+        Slab.cube(g, Mats.HONEY, Mats.HONEY, at, bar + 0.8f - hover * 0.6f, size * (0.80f + hover * 0.12f), roll, 0.42f,
                 active ? 0.95f + hover * 0.25f : 0.45f, a);
     }
 
