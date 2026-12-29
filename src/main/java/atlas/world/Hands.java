@@ -74,6 +74,9 @@ public final class Hands {
     private static final Vector3f WAY = new Vector3f();
     /** The arm behind a shield is further from the eye in the same picture: slimmer, so that it does not hide what it holds. */
     private static final float BEHIND = 0.70f;
+    /** The arm that reaches down from above: slim, so that it leaves the view free, and long enough to leave the picture. */
+    private static final float ABOVE_SIZE = 0.56f;
+    private static final float HIGH = 1.6f;
     private static float size = SIZE;
     /** How far the arm in hand follows REACH instead of the resting pose. */
     private static float reach;
@@ -86,6 +89,11 @@ public final class Hands {
 
     public static boolean on() {
         return !Atlas.off() && Atlas.Set.HANDS.on();
+    }
+
+    /** Back to that space. */
+    public static void back(PoseStack pose) {
+        pose.last().set(BASE_POSE);
     }
 
     /** The space the arm lives in: remembered before the item moves away from it. */
@@ -212,13 +220,32 @@ public final class Hands {
         float longer = fall < 0.05f ? 1 : Math.clamp((AT.y - VIEW * AT.z + 0.14f) / (fall * length), 1.0f, 2.6f) - 1;
         pose.last().set(BASE_POSE);
         pose.translate(AT.x, AT.y, AT.z);
+        lengthen(longer);
+        pose.last().pose().mul(ARM);
+        pose.last().rotate(TURN);
+        pose.scale(size, size, size);
+        pose.translate(-FIST.x, -FIST.y, -FIST.z);
+    }
+
+    /** Makes ARM stretch things along WAY. */
+    private static void lengthen(float longer) {
         ARM.identity();
         ARM.m00(1 + longer * WAY.x * WAY.x).m01(longer * WAY.x * WAY.y).m02(longer * WAY.x * WAY.z);
         ARM.m10(longer * WAY.y * WAY.x).m11(1 + longer * WAY.y * WAY.y).m12(longer * WAY.y * WAY.z);
         ARM.m20(longer * WAY.z * WAY.x).m21(longer * WAY.z * WAY.y).m22(1 + longer * WAY.z * WAY.z);
+    }
+
+    /** The same arm coming down from above, its fist closed round the end of a lantern's chain. */
+    public static void above(PoseStack pose, boolean right, Vector3f at) {
+        fist(right ? 1 : -1, 0, 0);
+        ELBOW.sub(FIST).normalize();
+        STILL.rotationTo(ELBOW, Lantern.way(right, WAY));
+        pose.translate(at.x, at.y, at.z);
+        lengthen(HIGH - 1);
         pose.last().pose().mul(ARM);
-        pose.last().rotate(TURN);
-        pose.scale(size, size, size);
+        pose.last().rotate(STILL);
+        STILL.identity();
+        pose.scale(ABOVE_SIZE, ABOVE_SIZE, ABOVE_SIZE);
         pose.translate(-FIST.x, -FIST.y, -FIST.z);
     }
 

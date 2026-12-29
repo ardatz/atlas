@@ -21,7 +21,8 @@ It is a client-side Fabric mod for Minecraft 26.3. Nothing is sent to servers an
   their place in other window sizes, and can be reset one by one or all together. Open it with **H** or from Atlas
   settings.
 - **Hands**: the game's own arm stays when you hold something in the main hand, and holds it. A shield is held by a
-  grip on its inner side. An empty hand is exactly the game's.
+  grip on its inner side. A lantern hangs from its chain below a hand reaching
+  down, and swings as you walk, turn, jump and strike. An empty hand is exactly the game's.
 - **Containers and books**: every chest, copper chest, barrel and shulker box opens in its own material. Books open, turn
   their pages and close.
 - **F5**: the camera flies to its new place instead of cutting, and does not pass through blocks. The

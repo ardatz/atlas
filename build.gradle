@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.16-SNAPSHOT' }
-version = '2.0.2'
+version = '2.0.3'
 base { archivesName = 'atlas' }
 loom { accessWidenerPath = file('src/main/resources/atlas.accesswidener') }
 dependencies {
