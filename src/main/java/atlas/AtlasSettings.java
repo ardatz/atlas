@@ -22,7 +22,7 @@ public final class AtlasSettings extends Room {
                     Atlas.Set.SATURATION, "Doygunluk", Atlas.Set.EFFECTS, "Etkiler", Atlas.Set.CROSSHAIR, "Nişangâh",
                     Atlas.Set.DURABILITY, "Dayanıklılık", Atlas.Set.INFO, "Konum ve saat"},
             {"Çevre", Atlas.Set.ICONS, "Tek tek kalp ve but", Atlas.Set.HORIZON, "Ufuk pusulası", Atlas.Set.CHAT, "Sohbet", Atlas.Set.TABLIST, "Oyuncu listesi",
-                    Atlas.Set.BOSS, "Boss çubuğu", Atlas.Set.SIDEBAR, "Yan tablo", Atlas.Set.VANILLA, "Orijinal Minecraft"}};
+                    Atlas.Set.BOSS, "Boss çubuğu", Atlas.Set.SIDEBAR, "Yan tablo", Atlas.Set.SHOULDER, "F5 kamerası", Atlas.Set.VANILLA, "Orijinal Minecraft"}};
 
     public AtlasSettings(Screen parent) {
         super(Component.literal("Atlas"), parent);
@@ -114,6 +114,7 @@ public final class AtlasSettings extends Room {
                 case TABLIST -> "Tab ile açılan oyuncu listesinin Atlas görünümü.";
                 case BOSS -> "Boss can çubuğunun Atlas görünümü.";
                 case SIDEBAR -> "Sağdaki puan tablosunun Atlas görünümü.";
+                case SHOULDER -> "Arkadan bakışta (F5) kameranın yeri: sağ omuz, sol omuz ya da oyundaki gibi tam arkada. Nişangâh gerçekten vuracağın yeri gösterir.";
                 case VANILLA -> "Atlas'ı tamamen kenara çeker, bütün arayüz oyunun kendisine döner.";
             };
         }
@@ -122,6 +123,7 @@ public final class AtlasSettings extends Room {
             return switch (set) {
                 case MOTION -> AtlasLang.t(set.get() == 0 ? "Kapalı" : set.get() == 1 ? "Azaltılmış" : set.get() == 2 ? "Orta" : "Tam");
                 case QUALITY -> AtlasLang.t(set.get() == 0 ? "Otomatik" : set.get() == 1 ? "Düşük" : set.get() == 2 ? "Orta" : "Yüksek");
+                case SHOULDER -> AtlasLang.t(set.get() == 0 ? "Normal" : set.get() == 1 ? "Sağ omuz" : "Sol omuz");
                 default -> "";
             };
         }

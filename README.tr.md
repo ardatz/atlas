@@ -24,7 +24,8 @@ değiştirmez.
   tutulur. Boş el oyundakinin aynısıdır.
 - **Sandıklar ve kitaplar**: her sandık, bakır sandık, fıçı ve shulker kutusu kendi malzemesiyle açılır. Kitaplar açılır,
   sayfaları çevrilir ve kapanır.
-- **F5**: kamera bir anda geçmek yerine yeni yerine uçar ve blokların içinden geçmez.
+- **F5**: kamera bir anda geçmek yerine yeni yerine uçar ve blokların içinden geçmez. Arkadan bakış sağ
+  omuzdan, sol omuzdan ya da oyundaki gibi tam arkadan olur; nişangâhı gerçekten vuracağın yeri gösterir.
 - **Yükleme**: açılışta, dünyaya girerken ve çıkarken uzun işler parçalara bölünür, görüntü akmaya devam eder; dünya
   ancak düzgün akmaya başlayınca gösterilir.
 - **Araçlar**: sandıklarda sıralama (**Z**), arama ve boşaltma, fare kısayolları, yakınlaştırma (**C**), kayıtlı yerler

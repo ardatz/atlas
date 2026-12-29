@@ -137,5 +137,10 @@
   "atlas.t.Boss can çubuğunun Atlas görünümü.": "Boss can çubuğunun Atlas görünümü.",
   "atlas.t.Sağdaki puan tablosunun Atlas görünümü.": "Sağdaki puan tablosunun Atlas görünümü.",
   "atlas.t.Atlas'ı tamamen kenara çeker, bütün arayüz oyunun kendisine döner.": "Atlas'ı tamamen kenara çeker, bütün arayüz oyunun kendisine döner.",
-  "atlas.t.Ekrandaki göstergeleri sürükleyip istediğin yere koy.": "Ekrandaki göstergeleri sürükleyip istediğin yere koy."
+  "atlas.t.Ekrandaki göstergeleri sürükleyip istediğin yere koy.": "Ekrandaki göstergeleri sürükleyip istediğin yere koy.",
+  "atlas.t.Arkadan bakışta (F5) kameranın yeri: sağ omuz, sol omuz ya da oyundaki gibi tam arkada. Nişangâh gerçekten vuracağın yeri gösterir.": "Arkadan bakışta (F5) kameranın yeri: sağ omuz, sol omuz ya da oyundaki gibi tam arkada. Nişangâh gerçekten vuracağın yeri gösterir.",
+  "atlas.t.F5 kamerası": "F5 kamerası",
+  "atlas.t.Normal": "Normal",
+  "atlas.t.Sağ omuz": "Sağ omuz",
+  "atlas.t.Sol omuz": "Sol omuz"
 }

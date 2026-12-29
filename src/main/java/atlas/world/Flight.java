@@ -22,6 +22,8 @@ public final class Flight {
 
         void atlas$place(Vec3 at);
 
+        Vec3 atlas$at();
+
         void atlas$slide(float forward, float up, float right);
 
         float atlas$reach(float want);
@@ -39,6 +41,14 @@ public final class Flight {
     private static final Motion.Spring SIDE = new Motion.Spring(0, 80, 17);
     private static final Motion.Spring ROLL = new Motion.Spring(0, 90, 15);
     private static final Motion.Spring DIP = new Motion.Spring(0, 190, 17);
+    private static final Motion.Spring SHOULDER = new Motion.Spring(0, 80, 17);
+    /** How far the rear view stands beside the head, seen from four blocks behind. */
+    private static final float BESIDE = 1.1f;
+    /** The room there is on that side; it closes at once and opens slowly, or the view would jump along a broken wall. */
+    private static float room;
+    /** One over the distance to what is looked at, and the place itself while the view is over a shoulder. */
+    private static float near;
+    private static Vec3 mark;
     private static Place place = Place.EYES;
     private static float turnTo;
     private static boolean active;
@@ -72,6 +82,16 @@ public final class Flight {
         return active ? 1 + Math.min(0.10f, Math.abs(DIST.speed) * 0.006f) : 1;
     }
 
+    /** True while the rear view stands over a shoulder and needs a crosshair of its own. */
+    public static boolean shoulder() {
+        return mark != null && place == Place.BEHIND && Atlas.Set.SHOULDER.on();
+    }
+
+    /** What the player looks at from his own eyes, which from beside him is not the middle of the picture. */
+    public static Vec3 mark() {
+        return mark;
+    }
+
     public static void eyes(Vec3 at, float y, float x) {
         eyes = at;
         yaw = y;
@@ -97,7 +117,73 @@ public final class Flight {
         return to + Math.round((TURN.value - to) / 360) * 360;
     }
 
-    public static void fly(Rig cam, LivingEntity body, float reach) {
+    private static float shoulderAt(Place p, float reach) {
+        return p != Place.BEHIND ? 0 : (Atlas.Set.SHOULDER.get() == 1 ? BESIDE : Atlas.Set.SHOULDER.get() == 2 ? -BESIDE : 0) * reach / 4;
+    }
+
+    /** Steps to the right, or to the left if negative, as far as the blocks allow. */
+    private static void aside(Rig cam, float yaw, float pitch, float want, float up) {
+        float far = Math.abs(want);
+        if (far < 0.01f) {
+            room = 0;
+            return;
+        }
+        cam.atlas$aim(yaw - 90 * Math.signum(want), 0);
+        float free = Math.clamp(cam.atlas$reach(far + 0.12f) - 0.12f, 0, far);
+        room = Motion.reduced() ? free : Math.min(free, room + Motion.dt() * 6);
+        cam.atlas$slide(-room, up, 0);
+        cam.atlas$aim(yaw, pitch);
+    }
+
+    /** Follows the player's own look to where it ends, the way the game itself picks what is hit. */
+    private static void look(LivingEntity body, float partial) {
+        Vec3 from = body.getEyePosition(partial);
+        Vec3 dir = body.getViewVector(partial);
+        var block = body.pick(96, partial, false);
+        double far = Math.min(96, Math.sqrt(block.getLocation().distanceToSqr(from)));
+        double scan = Math.min(far, 48);
+        var foe = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(body, from, from.add(dir.scale(scan)),
+                body.getBoundingBox().expandTowards(dir.scale(scan)).inflate(1), net.minecraft.world.entity.EntitySelector.CAN_BE_PICKED, scan * scan);
+        if (foe != null) {
+            far = Math.min(far, Math.sqrt(foe.getLocation().distanceToSqr(from)));
+        }
+        float to = 1 / (float) Math.max(0.3, far);
+        near = mark == null || Motion.reduced() ? to : Motion.ease(near, to, 30);
+        mark = from.add(dir.scale(1 / near));
+    }
+
+    /** Zoomed in, the picture is too narrow for a mark beside its middle: the view turns until the mark is the middle. */
+    private static void centre(Rig cam, float yaw, float pitch) {
+        float how = 1 - 1 / (float) Math.max(1, atlas.AtlasZoom.current());
+        if (how < 0.005f || mark == null) {
+            return;
+        }
+        Vec3 d = mark.subtract(cam.atlas$at());
+        double flat = d.horizontalDistance();
+        if (flat < 0.05 && Math.abs(d.y) < 0.05) {
+            return;
+        }
+        float toYaw = flat < 0.05 ? yaw : (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        float toPitch = (float) -Math.toDegrees(Math.atan2(d.y, flat));
+        cam.atlas$aim(yaw + Mth.wrapDegrees(toYaw - yaw) * how, Mth.lerp(how, pitch, toPitch));
+    }
+
+    /** The settled view from behind. Straight behind it is left as the game made it. */
+    private static void behind(Rig cam, LivingEntity body, float reach, float partial) {
+        if (place != Place.BEHIND || Math.abs(SHOULDER.value) < 0.01f) {
+            mark = null;
+            room = 0;
+            return;
+        }
+        look(body, partial);
+        cam.atlas$place(eyes);
+        cam.atlas$aim(yaw, pitch);
+        aside(cam, yaw, pitch, SHOULDER.value, 0);
+        cam.atlas$slide(-cam.atlas$reach(reach), 0, 0);
+        centre(cam, yaw, pitch);
+    }
+
+    public static void fly(Rig cam, LivingEntity body, float reach, float partial) {
         boolean fresh = Motion.frameId() - frame > 20;
         frame = Motion.frameId();
         Place to = body == null || body.isSleeping() || Atlas.off() ? null : want(body);
@@ -113,6 +199,13 @@ public final class Flight {
             TURN.snap(turnTo);
             FREE.snap(0);
             SIDE.snap(0);
+            SHOULDER.snap(shoulderAt(place, reach));
+            room = 9;
+            if (to == null) {
+                mark = null;
+            } else {
+                behind(cam, body, reach, partial);
+            }
             return;
         }
         if (to != place) {
@@ -138,6 +231,8 @@ public final class Flight {
         }
         if (!active) {
             DIST.snap(place == Place.EYES ? 0 : reach);
+            SHOULDER.to(shoulderAt(place, reach));
+            behind(cam, body, reach, partial);
             return;
         }
         if (place == Place.PAUSED && Minecraft.getInstance().gui.screen() instanceof atlas.Pause) {
@@ -154,21 +249,23 @@ public final class Flight {
         float dist = Math.max(0, DIST.to(far));
         float free = FREE.to(place == Place.PAUSED || place == Place.PACK ? 1 : 0);
         float side = SIDE.to(place == Place.PACK ? 1 : 0);
+        float beside = SHOULDER.to(shoulderAt(place, reach));
         float own = pitch * (float) Math.cos(Math.toRadians(turn));
         float tilt = Mth.lerp(Math.clamp(free, 0.0f, 1.0f), own, place == Place.PACK ? 6 : 16);
         cam.atlas$place(eyes);
         cam.atlas$aim(yaw + turn, tilt);
-        if (side > 0.01f) {
-            // step aside first, as far as the blocks allow, so that you stand at the left of the picture
-            cam.atlas$aim(yaw + turn - 90, 0);
-            float room = Math.max(0, cam.atlas$reach(1.02f * side) - 0.08f);
-            cam.atlas$slide(-room, -0.38f * side, 0);
-            cam.atlas$aim(yaw + turn, tilt);
-        }
+        // step aside first, so that you stand at the left of the picture, or at the right
+        aside(cam, yaw + turn, tilt, 1.02f * side + beside, -0.38f * side);
         cam.atlas$slide(-(dist > 0.05f ? cam.atlas$reach(dist) : dist), 0, 0);
+        if (place == Place.BEHIND && Atlas.Set.SHOULDER.on()) {
+            look(body, partial);
+            centre(cam, yaw + turn, tilt);
+        } else {
+            mark = null;
+        }
         cam.atlas$outside(dist > 0.7f);
         if (place != Place.PAUSED && place != Place.PACK && Math.abs(dist - far) < 0.012f && Math.abs(turn - turnTo) < 0.35f && Math.abs(DIST.speed) < 0.06f
-                && free < 0.01f && Math.abs(TURN.speed) < 1.5f) {
+                && free < 0.01f && Math.abs(beside - shoulderAt(place, reach)) < 0.01f && Math.abs(TURN.speed) < 1.5f) {
             active = false;
             TURN.snap(place == Place.FACING ? 180 : 0);
         }

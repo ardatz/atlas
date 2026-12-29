@@ -709,7 +709,7 @@ public final class Play {
     private static float strengthSeen = 1;
     private static final Motion.Spring READY = new Motion.Spring(0, 240, 14);
 
-    public static void crosshair(GuiGraphicsExtractor g, boolean visible) {
+    public static void crosshair(GuiGraphicsExtractor g, boolean visible, float cx, float cy) {
         LocalPlayer p = MC.player;
         if (p == null) {
             return;
@@ -724,8 +724,6 @@ public final class Play {
         float open = SPREAD.to(p.isCrouching() ? -0.4f : move);
         float aim = AIM.to(foe ? 1 : 0);
         float dig = DIG.to(MC.gameMode.isDestroying() ? (MC.gameMode.getDestroyStage() + 1) / 10.0f : 0);
-        float cx = g.guiWidth() * 0.5f;
-        float cy = g.guiHeight() * 0.5f;
         int color = Slab.alpha(Slab.mix(0xFFFFFFFF, 0xFFFF7A5C, Motion.clamp01(aim)), see * (block || foe ? 0.95f : 0.75f));
         int dark = Slab.alpha(0xFF000000, see * 0.45f);
         float gap = 2.2f + open * 2.6f + (1 - see) * 9;

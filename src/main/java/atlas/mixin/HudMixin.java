@@ -131,6 +131,9 @@ public abstract class HudMixin {
         }
     }
 
+    @org.spongepowered.asm.mixin.Unique
+    private static final net.minecraft.resources.Identifier atlas$CROSS = net.minecraft.resources.Identifier.withDefaultNamespace("hud/crosshair");
+
     @Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
     private void atlas$crosshair(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
         if (Atlas.off()) {
@@ -140,14 +143,34 @@ public abstract class HudMixin {
             Play.horizon(g, delta.getGameTimeDeltaPartialTick(false));
         }
         Play.info(g);
+        float cx = g.guiWidth() * 0.5f;
+        float cy = g.guiHeight() * 0.5f;
+        boolean beside = atlas.world.Flight.shoulder();
+        if (beside) {
+            net.minecraft.client.Camera cam = this.minecraft.gameRenderer.mainCamera();
+            net.minecraft.world.phys.Vec3 d = atlas.world.Flight.mark().subtract(cam.position());
+            org.joml.Vector4f at = cam.getViewRotationProjectionMatrix(new org.joml.Matrix4f()).transform(new org.joml.Vector4f((float) d.x, (float) d.y, (float) d.z, 1));
+            beside = at.w > 0.05f; // else it is behind the view
+            if (beside) {
+                cx *= 1 + at.x / at.w;
+                cy *= 1 - at.y / at.w;
+            }
+        }
+        if (!Atlas.Set.CROSSHAIR.on() && beside && this.minecraft.gui.screen() == null) { // the game has none to show here
+            g.nextStratum();
+            g.pose().pushMatrix();
+            g.pose().translate(cx - 7.5f, cy - 7.5f);
+            g.blitSprite(net.minecraft.client.renderer.RenderPipelines.CROSSHAIR, atlas$CROSS, 0, 0, 15, 15);
+            g.pose().popMatrix();
+        }
         if (!Atlas.Set.CROSSHAIR.on() || this.minecraft.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR)) {
             return;
         }
-        boolean seen = this.minecraft.options.getCameraType().isFirstPerson() && atlas.world.Flight.settled()
+        boolean seen = (beside || this.minecraft.options.getCameraType().isFirstPerson() && atlas.world.Flight.settled())
                 && (this.minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR || this.canRenderCrosshairForSpectator(this.minecraft.hitResult))
                 && (this.minecraft.gui.screen() == null || !(this.minecraft.gui.screen() instanceof atlas.Room));
         g.nextStratum();
-        Play.crosshair(g, seen);
+        Play.crosshair(g, seen, cx, cy);
         ci.cancel();
     }
 

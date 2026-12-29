@@ -137,5 +137,10 @@
   "atlas.t.Boss can çubuğunun Atlas görünümü.": "Atlas look for the boss health bar.",
   "atlas.t.Sağdaki puan tablosunun Atlas görünümü.": "Atlas look for the scoreboard on the right.",
   "atlas.t.Atlas'ı tamamen kenara çeker, bütün arayüz oyunun kendisine döner.": "Atlas steps aside and the whole interface is the game's own.",
-  "atlas.t.Ekrandaki göstergeleri sürükleyip istediğin yere koy.": "Drag the pieces of the game screen where you want them."
+  "atlas.t.Ekrandaki göstergeleri sürükleyip istediğin yere koy.": "Drag the pieces of the game screen where you want them.",
+  "atlas.t.Arkadan bakışta (F5) kameranın yeri: sağ omuz, sol omuz ya da oyundaki gibi tam arkada. Nişangâh gerçekten vuracağın yeri gösterir.": "Where the camera stands in the rear view (F5): right shoulder, left shoulder, or straight behind as in the game. The crosshair marks what you would really hit.",
+  "atlas.t.F5 kamerası": "F5 camera",
+  "atlas.t.Normal": "Normal",
+  "atlas.t.Sağ omuz": "Right shoulder",
+  "atlas.t.Sol omuz": "Left shoulder"
 }

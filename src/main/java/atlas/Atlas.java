@@ -36,6 +36,8 @@ public final class Atlas {
         MOUSE("mouse", 1, 2),
         /** F5 flies the camera instead of cutting. */
         FLIGHT("world.flight", 1, 2),
+        /** Where the view from behind stands: 0 straight behind as the game has it, 1 over the right shoulder, 2 over the left. */
+        SHOULDER("world.shoulder", 1, 3),
         /** Arms with elbows, wrists and fingers. */
         HANDS("world.hands", 1, 2),
         /** The view leans into strafing and gives way on landing. */

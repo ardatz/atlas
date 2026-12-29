@@ -64,7 +64,7 @@ public abstract class CameraMixin implements Flight.Rig {
                 reach = Math.max(reach, (float) mount.getAttributeValue(Attributes.CAMERA_DISTANCE) * mount.getScale());
             }
         }
-        Flight.fly(this, body, reach);
+        Flight.fly(this, body, reach, partial);
         Flight.lean(this, body);
     }
 
@@ -85,6 +85,11 @@ public abstract class CameraMixin implements Flight.Rig {
     @Override
     public void atlas$aim(float yaw, float pitch) {
         this.setRotation(yaw, pitch);
+    }
+
+    @Override
+    public Vec3 atlas$at() {
+        return this.position;
     }
 
     @Override
