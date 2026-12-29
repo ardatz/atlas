@@ -82,10 +82,14 @@ public final class AtlasChest {
         }
         merge(menu, player, slots);
         Comparator<ItemStack> order = Comparator.<ItemStack, Boolean>comparing(ItemStack::isEmpty)
+                // in the pack like things lie together, as the game itself lists them; chests go by name
+                .thenComparing(s -> own ? BuiltInRegistries.ITEM.getId(s.getItem()) : 0)
                 .thenComparing(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString())
                 .thenComparing(s -> s.getHoverName().getString())
+                .thenComparing(ItemStack::getDamageValue)
+                .thenComparing(ItemStack::hashItemAndComponents)
                 .thenComparing(s -> -s.getCount());
-        for (int k = 0; k < slots.size(); k++) {
+        for (int k = 0; k < slots.size() && menu.getCarried().isEmpty(); k++) {
             int best = k;
             for (int j = k + 1; j < slots.size(); j++) {
                 if (order.compare(item(menu, slots.get(j)), item(menu, slots.get(best))) < 0) {
@@ -100,11 +104,19 @@ public final class AtlasChest {
                 }
             }
         }
+        for (int i : slots) { // a click that did something else than it should: nothing stays in the hand
+            if (menu.getCarried().isEmpty()) {
+                break;
+            }
+            if (item(menu, i).isEmpty()) {
+                click(menu, player, i);
+            }
+        }
         return true;
     }
 
     private static void merge(AbstractContainerMenu menu, LocalPlayer player, List<Integer> slots) {
-        for (int a = 0; a < slots.size(); a++) {
+        for (int a = 0; a < slots.size() && menu.getCarried().isEmpty(); a++) {
             for (int b = a + 1; b < slots.size(); b++) {
                 ItemStack first = item(menu, slots.get(a));
                 if (first.isEmpty() || first.getCount() >= first.getMaxStackSize()) {

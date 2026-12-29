@@ -29,7 +29,7 @@ It is a client-side Fabric mod for Minecraft 26.3. Nothing is sent to servers an
   would really hit.
 - **Loading**: long work at startup, on entering and on leaving a world is cut into pieces so the picture keeps moving, and
   the world is only shown once it runs evenly.
-- **Tools**: sorting (**Z**), search and deposit in containers, mouse shortcuts, zoom (**C**), saved places (**N**) and a
+- **Tools**: sorting for containers and your own pack (**Z** or a button), search and deposit in containers, mouse shortcuts, zoom (**C**), saved places (**N**) and a
   compass that remembers your bed, your portal and where you died (**B** locks the target).
 
 Everything can be switched off in *Options, Atlas*. Animations, menus included, have four levels: Off, Reduced, Medium

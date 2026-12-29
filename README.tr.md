@@ -28,7 +28,7 @@ değiştirmez.
   omuzdan, sol omuzdan ya da oyundaki gibi tam arkadan olur; nişangâhı gerçekten vuracağın yeri gösterir.
 - **Yükleme**: açılışta, dünyaya girerken ve çıkarken uzun işler parçalara bölünür, görüntü akmaya devam eder; dünya
   ancak düzgün akmaya başlayınca gösterilir.
-- **Araçlar**: sandıklarda sıralama (**Z**), arama ve boşaltma, fare kısayolları, yakınlaştırma (**C**), kayıtlı yerler
+- **Araçlar**: sandıkları ve kendi çantanı sıralama (**Z** ya da düğme), sandıkta arama ve boşaltma, fare kısayolları, yakınlaştırma (**C**), kayıtlı yerler
   (**N**) ve yatağını, geçidini, öldüğün yeri hatırlayan pusula (**B** hedefi kilitler).
 
 Hepsi *Seçenekler, Atlas* altından kapatılabilir. Menüler dahil animasyonların dört düzeyi vardır: Kapalı,

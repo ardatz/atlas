@@ -95,6 +95,23 @@ public abstract class PackMixin implements Packs.Has {
         this.inventoryLabelY = packY;
     }
 
+    @Unique
+    private atlas.SortButton atlas$sort;
+
+    /** The pack moves aside for the recipe book, and its button with it. */
+    @Unique
+    private void atlas$follow() {
+        if (this.atlas$sort == null) {
+            return;
+        }
+        for (Slot s : ((AbstractContainerScreen<?>) (Object) this).getMenu().slots) {
+            if (s.container instanceof net.minecraft.world.entity.player.Inventory && s.getContainerSlot() == 17) { // the last of the upper row
+                this.atlas$sort.setPosition(this.leftPos + s.x + 17 - atlas.SortButton.SIZE, this.topPos + s.y - 1 - atlas.SortButton.SIZE);
+                return;
+            }
+        }
+    }
+
     @Inject(method = "init()V", at = @At("TAIL"))
     private void atlas$arrange(CallbackInfo ci) {
         AbstractContainerScreen<?> self = (AbstractContainerScreen<?>) (Object) this;
@@ -106,6 +123,11 @@ public abstract class PackMixin implements Packs.Has {
         }
         if (!(self instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)) {
             this.topPos = Math.max(8, this.topPos - 7);
+        }
+        this.atlas$sort = null;
+        if (self instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) {
+            this.atlas$sort = ((ScreenAccessor) self).atlas$add(new atlas.SortButton(self));
+            atlas$follow();
         }
         if (!AtlasChest.isStorage(self)) {
             return;
@@ -160,6 +182,7 @@ public abstract class PackMixin implements Packs.Has {
     @Inject(method = "extractSlots", at = @At("HEAD"))
     private void atlas$watch(GuiGraphicsExtractor g, int mouseX, int mouseY, CallbackInfo ci) {
         if (!Atlas.off()) {
+            atlas$follow();
             Packs.watch((AbstractContainerScreen<?>) (Object) this);
         }
     }
