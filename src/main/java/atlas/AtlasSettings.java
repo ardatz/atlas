@@ -4,6 +4,7 @@ import atlas.stage.Place;
 import atlas.stage.Stage;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
@@ -51,6 +52,7 @@ public final class AtlasSettings extends Room {
         Choice layout = new Choice(width / 2 - 164, height - 34, 160, 24, Choice.Look.PLATE, Mats.CARTOGRAPHY_TOP, Mats.CARTOGRAPHY_TOP,
                 AtlasLang.t("Ekran düzeni"), "", () -> minecraft.gui.setScreen(new HudEditor(this)));
         layout.textScale = 1.1f;
+        layout.setTooltip(Tooltip.create(Component.literal(AtlasLang.t("Ekrandaki göstergeleri sürükleyip istediğin yere koy."))));
         addRenderableWidget(layout);
         Choice done = new Choice(width / 2 + 4, height - 34, 160, 24, Choice.Look.PLATE, Mats.EMERALD, Mats.EMERALD,
                 CommonComponents.GUI_DONE.getString(), "", this::onClose);
@@ -85,6 +87,35 @@ public final class AtlasSettings extends Room {
             super(x, y, w, h, Component.literal(name));
             this.set = set;
             this.name = name;
+            setTooltip(Tooltip.create(Component.literal(AtlasLang.t(about(set)))));
+        }
+
+        private static String about(Atlas.Set set) {
+            return switch (set) {
+                case MOTION -> "Menüler dahil bütün animasyonların miktarı. Kapalı seçilirse hiçbir şey kıpırdamaz.";
+                case SOUND -> "Atlas düğmelerine ve anahtarlarına dokununca çıkan sesler.";
+                case QUALITY -> "Menülerin arkasındaki dünyanın görüntü kalitesi. Menüde kasma olursa düşür.";
+                case CAMERA -> "Oyunu duraklatınca ya da envanteri açınca kamera hareket eder.";
+                case MOUSE -> "Sandık ve envanterde sürükleyerek ve tekerlekle hızlıca eşya taşı.";
+                case FLIGHT -> "F5'e basınca kamera bir anda geçmek yerine yeni yerine uçar.";
+                case HANDS -> "Elindeki eşyayı ve kalkanı gerçekten tutan bir kol gösterir.";
+                case LEAN -> "Yana yürürken görüntü hafif eğilir, yere inince hafif çöker.";
+                case HOTBAR -> "Eşya çubuğunun Atlas görünümü. Kapalıyken oyunun kendi çubuğu gelir.";
+                case VITALS -> "Can, açlık, zırh ve havanın Atlas görünümü. Kapalıyken oyununki gelir.";
+                case NUMBERS -> "Can ve açlık çubuklarının üstünde değeri sayıyla yazar.";
+                case SATURATION -> "Gizli tokluğu açlık göstergesinin çevresinde altın renkle gösterir.";
+                case EFFECTS -> "İksir etkilerinin Atlas görünümü. Kapalıyken oyununki gelir.";
+                case CROSSHAIR -> "Atlas nişangâhı. Kapalıyken oyununki gelir.";
+                case DURABILITY -> "Eşyaların kalan dayanıklılığını sayıyla gösterir.";
+                case INFO -> "Sol üstte saati ve bulunduğun konumu gösterir.";
+                case ICONS -> "Çubuk yerine kalpleri ve butları tek tek gösterir.";
+                case HORIZON -> "Üstte yönleri ve kayıtlı yerlerini gösteren pusula şeridi.";
+                case CHAT -> "Sohbetin Atlas görünümü. Kapalıyken oyununki gelir.";
+                case TABLIST -> "Tab ile açılan oyuncu listesinin Atlas görünümü.";
+                case BOSS -> "Boss can çubuğunun Atlas görünümü.";
+                case SIDEBAR -> "Sağdaki puan tablosunun Atlas görünümü.";
+                case VANILLA -> "Atlas'ı tamamen kenara çeker, bütün arayüz oyunun kendisine döner.";
+            };
         }
 
         private String value() {

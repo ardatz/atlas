@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -128,6 +129,10 @@ public final class Hands {
             ARM.set(BASE).translate(side * -0.16f * (1 - free), -0.27f * (1 - free), -0.18f * (1 - free)).mul(INV).mul(pose.last().pose());
             pose.last().pose().set(ARM);
         }
+        ItemUseAnimation use = stack.getUseAnimation();
+        if (free < 1 && (use == ItemUseAnimation.EAT || use == ItemUseAnimation.DRINK)) {
+            mouth(pose, 1 - free);
+        }
         if (crossbow && free < 1) { // the game's own pose seen from the game's own angle, only higher in the picture, or the hand under it would be below it
             POSE.set(pose.last());
             item.layers[0].applyTransform(POSE);
@@ -147,6 +152,13 @@ public final class Hands {
         if (g.under) {
             AT.add(side * 0.02f, 0.05f, 0.24f); // under the near edge, where it can be seen
         }
+    }
+
+    /** Food and drink go to the mouth, which is below the picture's middle, not to the eyes. */
+    public static void mouth(PoseStack pose, float how) {
+        BASE.invert(INV);
+        ARM.set(BASE).translate(0, -0.25f * how, 0).mul(INV).mul(pose.last().pose());
+        pose.last().pose().set(ARM);
     }
 
     /** A shield is held by the handle on its inner side: low and out of the way at rest, up and across the middle against a blow. */

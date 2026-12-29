@@ -61,6 +61,10 @@ public abstract class HandsMixin {
         } else if (main) {
             Hands.take(pose, item, stack, right, using);
         } else {
+            net.minecraft.world.item.ItemUseAnimation use = stack.getUseAnimation();
+            if (using && (use == net.minecraft.world.item.ItemUseAnimation.EAT || use == net.minecraft.world.item.ItemUseAnimation.DRINK)) {
+                Hands.mouth(pose, 1);
+            }
             return;
         }
         pose.pushPose();
