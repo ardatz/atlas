@@ -41,7 +41,7 @@ public final class Pause extends Room {
     protected void init() {
         cells.clear();
         List<Object[]> l = new ArrayList<>();
-        l.add(new Object[]{Mats.MOSS, Mats.DIRT, I18n.get("menu.returnToGame"), (Runnable) this::onClose});
+        l.add(new Object[]{Mats.GRASS_TOP, Mats.GRASS, I18n.get("menu.returnToGame"), (Runnable) this::onClose});
         l.add(new Object[]{Mats.GOLD, Mats.GOLD, I18n.get("gui.advancements"),
                 (Runnable) () -> go(new AdvancementsScreen(minecraft.player.connection.getAdvancements(), this))});
         l.add(new Object[]{Mats.BOOKS, Mats.BOOKS, I18n.get("gui.stats"), (Runnable) () -> go(new StatsScreen(this, minecraft.player.getStats()))});

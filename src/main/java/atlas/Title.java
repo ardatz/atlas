@@ -35,9 +35,9 @@ public final class Title extends Room {
         int x = 26;
         int h = 33;
         List<Object[]> lines = new ArrayList<>();
-        lines.add(new Object[]{Mats.MOSS, Mats.DIRT, I18n.get("menu.singleplayer"), AtlasLang.t("Dünyaların gökyüzünde seni bekliyor"),
+        lines.add(new Object[]{Mats.GRASS_TOP, Mats.GRASS, I18n.get("menu.singleplayer"), AtlasLang.t("Dünyaların gökyüzünde seni bekliyor"),
                 (Runnable) () -> go(new SelectWorldScreen(this))});
-        lines.add(new Object[]{Mats.OBSIDIAN, Mats.PORTAL, I18n.get("menu.multiplayer"), AtlasLang.t("Bir geçitten içeri adım at"),
+        lines.add(new Object[]{Mats.HEADS, Mats.HEADS, I18n.get("menu.multiplayer"), AtlasLang.t("Bir geçitten içeri adım at"),
                 (Runnable) () -> go(new JoinMultiplayerScreen(this))});
         lines.add(new Object[]{Mats.PISTON_TOP, Mats.PISTON, I18n.get("menu.options").replace("...", ""), AtlasLang.t("Dağın altındaki ocak"),
                 (Runnable) () -> go(new OptionsScreen(this, minecraft.options))});

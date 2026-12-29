@@ -20,7 +20,7 @@ public final class AtlasSettings extends Room {
             {"Oyun ekranı", Atlas.Set.HOTBAR, "Eşya çubuğu", Atlas.Set.VITALS, "Can ve açlık", Atlas.Set.NUMBERS, "Sayılar",
                     Atlas.Set.SATURATION, "Doygunluk", Atlas.Set.EFFECTS, "Etkiler", Atlas.Set.CROSSHAIR, "Nişangâh",
                     Atlas.Set.DURABILITY, "Dayanıklılık", Atlas.Set.INFO, "Konum ve saat"},
-            {"Çevre", Atlas.Set.HORIZON, "Ufuk pusulası", Atlas.Set.CHAT, "Sohbet", Atlas.Set.TABLIST, "Oyuncu listesi",
+            {"Çevre", Atlas.Set.ICONS, "Tek tek kalp ve but", Atlas.Set.HORIZON, "Ufuk pusulası", Atlas.Set.CHAT, "Sohbet", Atlas.Set.TABLIST, "Oyuncu listesi",
                     Atlas.Set.BOSS, "Boss çubuğu", Atlas.Set.SIDEBAR, "Yan tablo", Atlas.Set.VANILLA, "Orijinal Minecraft"}};
 
     public AtlasSettings(Screen parent) {

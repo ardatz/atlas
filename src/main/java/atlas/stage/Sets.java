@@ -87,6 +87,7 @@ public final class Sets {
     /** The player on the log by the fire; the head follows the pointer. */
     public static void player(float mouseX, float mouseY) {
         if (check() && Stage.landed()) {
+            block("OAK_LOG", 98.6f, Stage.ground(98, 131) + 1.27f, 131.5f, 0.55f, -1.75f, 0, 0);
             Guy.draw(98.5f, Stage.ground(98, 131) + 1.0f, 131.5f, -1.75f, mouseX, mouseY);
         }
     }

@@ -21,6 +21,8 @@ public final class Atlas {
         HOTBAR("hud.hotbar", 1, 2),
         VITALS("hud.vitals", 1, 2),
         NUMBERS("hud.numbers", 1, 2),
+        /** Hearts and haunches one by one instead of two channels. */
+        ICONS("hud.icons", 0, 2),
         SATURATION("hud.saturation", 1, 2),
         EFFECTS("hud.effects", 1, 2),
         CROSSHAIR("hud.crosshair", 1, 2),

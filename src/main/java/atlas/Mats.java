@@ -63,6 +63,28 @@ public enum Mats {
     LODESTONE("lodestone_top", 0xFFFFFFFF),
     TARGET("target_top", 0xFFFFFFFF),
     MOSS("moss_block", 0xFFFFFFFF),
+    GRASS_TOP("grass_block_top", 0xFF86C765),
+    GRASS("grass_block_side", 0xFFFFFFFF),
+    END_TOP("end_portal_frame_top", 0xFFFFFFFF),
+    END("end_portal_frame_side", 0xFFFFFFFF),
+    /** Not a block: drawn as two player heads. */
+    HEADS("terracotta", 0xFFFFFFFF),
+    CRAFT_SIDE("crafting_table_side", 0xFFFFFFFF),
+    LOOM_TOP("loom_top", 0xFFFFFFFF),
+    LOOM_SIDE("loom_side", 0xFFFFFFFF),
+    CARTOGRAPHY_SIDE("cartography_table_side1", 0xFFFFFFFF),
+    OBSERVER_TOP("observer_top", 0xFFFFFFFF),
+    OBSERVER_SIDE("observer_side", 0xFFFFFFFF),
+    COMMAND_SIDE("command_block_side", 0xFFFFFFFF),
+    LODESTONE_SIDE("lodestone_side", 0xFFFFFFFF),
+    TARGET_SIDE("target_side", 0xFFFFFFFF),
+    HAY_TOP("hay_block_top", 0xFFFFFFFF),
+    FROG_TOP("ochre_froglight_top", 0xFFFFFFFF),
+    FURNACE_TOP("furnace_top", 0xFFFFFFFF),
+    FURNACE_SIDE("furnace_side", 0xFFFFFFFF),
+    BEE_TOP("beehive_end", 0xFFFFFFFF),
+    BEE_SIDE("beehive_side", 0xFFFFFFFF),
+    OAK_TOP("stripped_oak_log_top", 0xFFFFFFFF),
     DIRT("dirt", 0xFFFFFFFF),
     SCULK("sculk", 0xFFFFFFFF),
     WOOL("white_wool", 0xFFFFFFFF),
@@ -81,6 +103,47 @@ public enum Mats {
     Mats(String path, int tint) {
         this.id = Identifier.withDefaultNamespace("block/" + path);
         this.tint = tint;
+    }
+
+    /** What the block has on its lid where one name was given for the whole of it. */
+    public Mats lid() {
+        return switch (this) {
+            case LODESTONE_SIDE -> LODESTONE;
+            case TARGET_SIDE -> TARGET;
+            case LOOM -> LOOM_TOP;
+            case OBSERVER -> OBSERVER_TOP;
+            case COMMAND -> COMMAND_SIDE;
+            case BOOKS -> PLANKS;
+            case HAY -> HAY_TOP;
+            case FROG -> FROG_TOP;
+            case FURNACE -> FURNACE_TOP;
+            case BEE -> BEE_TOP;
+            case OAK -> OAK_TOP;
+            case JUKEBOX -> JUKEBOX_TOP;
+            case CRAFT -> CRAFT_TOP;
+            case CARTOGRAPHY -> CARTOGRAPHY_TOP;
+            case GRASS -> GRASS_TOP;
+            default -> this;
+        };
+    }
+
+    /** What the block has on its sides where one name was given for the whole of it. */
+    public Mats body() {
+        return this == LODESTONE ? LODESTONE_SIDE : this == TARGET ? TARGET_SIDE : this;
+    }
+
+    /** The other three sides of a block that has a face. */
+    public Mats flank() {
+        return switch (this) {
+            case LOOM -> LOOM_SIDE;
+            case OBSERVER -> OBSERVER_SIDE;
+            case COMMAND -> COMMAND_SIDE;
+            case FURNACE -> FURNACE_SIDE;
+            case BEE -> BEE_SIDE;
+            case CRAFT -> CRAFT_SIDE;
+            case CARTOGRAPHY -> CARTOGRAPHY_SIDE;
+            default -> this;
+        };
     }
 
     /** The block atlas, or null before the game has loaded its textures. */

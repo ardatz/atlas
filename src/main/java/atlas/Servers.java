@@ -80,7 +80,7 @@ public final class Servers extends Reel<Servers.Gate> {
         }
         plates(new Object[]{Mats.EMERALD, Mats.EMERALD, I18n.get("gui.back"), (Runnable) this::onClose},
                 new Object[]{Mats.LODESTONE, Mats.LODESTONE, AtlasLang.t("Yeni geçit"), (Runnable) this::add},
-                new Object[]{Mats.OBSIDIAN, Mats.PORTAL, I18n.get("selectServer.select"), (Runnable) () -> open(selected())},
+                new Object[]{Mats.END_TOP, Mats.END, I18n.get("selectServer.select"), (Runnable) () -> open(selected())},
                 new Object[]{Mats.TARGET, Mats.TARGET, AtlasLang.t("Doğrudan"), (Runnable) this::direct},
                 new Object[]{Mats.CRAFT_TOP, Mats.CRAFT, I18n.get("selectServer.edit"), (Runnable) this::edit},
                 new Object[]{Mats.TNT_TOP, Mats.TNT, I18n.get("selectServer.delete"), (Runnable) this::delete},

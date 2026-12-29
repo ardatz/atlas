@@ -125,7 +125,7 @@ public final class Worlds extends Reel<Worlds.Isle> {
     protected void init() {
         super.init();
         plates(new Object[]{Mats.EMERALD, Mats.EMERALD, I18n.get("gui.back"), (Runnable) this::onClose},
-                new Object[]{Mats.MOSS, Mats.DIRT, AtlasLang.t("Yeni dünya"), (Runnable) this::create},
+                new Object[]{Mats.GRASS_TOP, Mats.GRASS, AtlasLang.t("Yeni dünya"), (Runnable) this::create},
                 new Object[]{Mats.GOLD, Mats.GOLD, AtlasLang.t("Oyna"), (Runnable) () -> open(selected())},
                 new Object[]{Mats.CRAFT_TOP, Mats.CRAFT, I18n.get("selectWorld.edit"), (Runnable) this::edit},
                 new Object[]{Mats.LOOM, Mats.LOOM, AtlasLang.t("Kopyala"), (Runnable) this::recreate},

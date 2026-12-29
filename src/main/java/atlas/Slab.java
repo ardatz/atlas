@@ -210,15 +210,27 @@ public final class Slab {
     /** A turning block, drawn from the block textures: top, left and right face. */
     public static void cube(GuiGraphicsExtractor g, Mats top, Mats side, float cx, float cy, float size, float turn,
                             float tilt, float shade, float alpha) {
+        if (side == Mats.HEADS) {
+            Icons.heads(g, cx, cy, size, turn, tilt, shade, alpha);
+            return;
+        }
+        if (top == side) {
+            side = side.body();
+            top = side.lid();
+        }
         TextureAtlasSprite t = top.sprite();
         TextureAtlasSprite s = side.sprite();
         if (t == null || alpha <= 0.01f || size < 0.5f) {
             return;
         }
+        flank = side.flank().sprite();
         Mesh m = Mesh.stone();
         cube(m, t, s, alpha(top.tint, alpha), alpha(side.tint, alpha), cx, cy, size, size, turn, tilt, shade);
+        flank = null;
         m.draw(g);
     }
+
+    private static TextureAtlasSprite flank;
 
     /** @param tall height of the block, for columns and thin plates */
     public static void cube(Mesh m, TextureAtlasSprite t, TextureAtlasSprite s, int topTint, int sideTint, float cx,
@@ -245,7 +257,8 @@ public final class Slab {
                 continue; // faces away
             }
             float light = 0.52f + 0.38f * Motion.clamp01((pz[j] - pz[i]) / (2.0f * r) + 0.5f);
-            tile(m, s, cx + px[j], cy - h + pz[j] * st, cx + px[j], cy + h + pz[j] * st, cx + px[i], cy + h + pz[i] * st,
+            int face = i - (int) Math.floor(turn / (Math.PI / 2)) & 3;
+            tile(m, flank != null && face != 1 ? flank : s, cx + px[j], cy - h + pz[j] * st, cx + px[j], cy + h + pz[j] * st, cx + px[i], cy + h + pz[i] * st,
                     cx + px[i], cy - h + pz[i] * st, 1, Math.min(1.0f, tall / size), sideTint, e * light, e * light * 0.85f);
         }
     }

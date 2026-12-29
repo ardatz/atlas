@@ -97,14 +97,14 @@ final class Guy {
         pitch = Motion.ease(pitch, lookPitch, 5);
         float k = 0.9375f;
         Matrix4f root = new Matrix4f().translation(x, y, z).rotateY(turn).scale(k);
-        float hip = 0.12f;
-        parts[1].matrix.set(root).translate(0, hip, 0).rotateX(0.10f + breath);
+        float hip = 0.56f;
+        parts[1].matrix.set(root).translate(0, hip, 0).rotateX(0.40f + breath);
         Matrix4f chest = new Matrix4f(parts[1].matrix);
-        parts[HEAD].matrix.set(chest).translate(0, 0.75f, 0).rotateY(yaw * 0.9f).rotateX(pitch * 0.7f - 0.1f);
-        parts[2].matrix.set(chest).translate(-0.3125f, 0.625f, 0).rotateX(-0.75f + breath * 2).rotateY(-0.18f);
-        parts[3].matrix.set(chest).translate(0.3125f, 0.625f, 0).rotateX(-0.85f - breath * 2).rotateY(0.22f);
-        parts[4].matrix.set(root).translate(-0.13f, hip + 0.05f, 0).rotateY(-0.20f).rotateX(-1.45f);
-        parts[5].matrix.set(root).translate(0.13f, hip + 0.05f, 0).rotateY(0.24f).rotateX(-1.32f);
+        parts[HEAD].matrix.set(chest).translate(0, 0.75f, 0).rotateX(-0.36f).rotateY(yaw * 0.9f).rotateX(pitch * 0.7f);
+        parts[2].matrix.set(chest).translate(-0.3125f, 0.625f, 0).rotateX(-1.05f + breath * 2).rotateY(-0.18f);
+        parts[3].matrix.set(chest).translate(0.3125f, 0.625f, 0).rotateX(-1.15f - breath * 2).rotateY(0.22f);
+        parts[4].matrix.set(root).translate(-0.13f, hip + 0.05f, 0).rotateY(-0.20f).rotateX(-1.12f);
+        parts[5].matrix.set(root).translate(0.13f, hip + 0.05f, 0).rotateY(0.24f).rotateX(-1.02f);
         for (Prop p : parts) {
             p.texture = view;
             p.sampler = RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST);
