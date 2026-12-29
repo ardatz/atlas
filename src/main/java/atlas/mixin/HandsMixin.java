@@ -6,11 +6,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -44,11 +46,24 @@ public abstract class HandsMixin {
     private void atlas$hold(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partial, float xRot, InteractionHand hand, float attack,
                             ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector out, int light, CallbackInfo ci) {
         AvatarRenderState who = player.avatarRenderState;
-        if (hand != InteractionHand.MAIN_HAND || !Hands.on() || who == null || who.isInvisible || state.mainHandRenderState.isEmpty()) {
+        if (!Hands.on() || who == null || who.isInvisible) {
             return;
         }
-        boolean right = who.mainArm == HumanoidArm.RIGHT;
-        Hands.take(pose, state.mainHandRenderState, stack, right, who.isUsingItem && state.useItemRemainingTicks > 0 && who.useItemHand == hand);
+        boolean main = hand == InteractionHand.MAIN_HAND;
+        ItemStackRenderState item = main ? state.mainHandRenderState : state.offHandRenderState;
+        boolean right = (who.mainArm == HumanoidArm.RIGHT) == main;
+        boolean using = who.isUsingItem && state.useItemRemainingTicks > 0 && who.useItemHand == hand;
+        if (item.isEmpty()) {
+            return;
+        }
+        if (stack.getItem() instanceof ShieldItem) {
+            Hands.shield(pose, out, light, item, who, right, using);
+            return;
+        }
+        if (!main) {
+            return;
+        }
+        Hands.take(pose, item, stack, right, using);
         pose.pushPose();
         Hands.arm(pose, right, attack, equip);
         this.renderPlayerArm(pose, out, light, equip, attack, who.mainArm, player);

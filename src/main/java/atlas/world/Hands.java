@@ -3,10 +3,15 @@ package atlas.world;
 import atlas.Atlas;
 import atlas.Motion;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -16,7 +21,7 @@ import java.util.Map;
 /**
  * The game draws the player's arm only while the hand is empty. Here the very same arm, in the same pose, stays when
  * something is held in the main hand: it is moved so that its fist closes on the spot the item is gripped at, and
- * goes along with it. Everything else about hands is left to the game.
+ * goes along with it. A shield is worn on the arm of whichever hand has it. Everything else is left to the game.
  */
 public final class Hands {
     /** The arm as large as the game draws it would cover what it holds. */
@@ -35,7 +40,16 @@ public final class Hands {
     private static final PoseStack.Pose POSE = new PoseStack.Pose();
     private static final Matrix4f INV = new Matrix4f();
     private static final Motion.Spring USE = new Motion.Spring(0, 200, 28);
-    private static boolean shield;
+    private static final Motion.Spring[] WORN = {new Motion.Spring(0, 200, 28), new Motion.Spring(0, 200, 28)};
+    /** The arm comes from its own lower corner and leans in towards the middle of the picture. */
+    private static final float WORN_SIZE = 0.66f;
+    private static final float LEAN = 0.26f;
+    /** How far over the fist a crossbow lies. */
+    private static final float ABOVE = 0.105f;
+    private static final Vector3f UP = new Vector3f(0, 1, 0);
+    private static final Vector3f BLADE = new Vector3f();
+    private static final Quaternionf STILL = new Quaternionf();
+    private static final Quaternionf TURN = new Quaternionf();
     private static final Matrix4f ARM = new Matrix4f();
     private static final Vector3f AT = new Vector3f();
     private static final Vector3f FIST = new Vector3f();
@@ -56,11 +70,11 @@ public final class Hands {
     /** Brings the item to where the fist of the game's empty hand rests, unless it is being used: then it moves as the game moves it. */
     public static void take(PoseStack pose, ItemStackRenderState item, ItemStack stack, boolean right, boolean using) {
         int side = right ? 1 : -1;
-        float free = 1 - Motion.clamp01(USE.to(using ? 1 : 0));
-        shield = stack.is(Items.SHIELD);
+        boolean crossbow = stack.is(Items.CROSSBOW);
+        float free = 1 - Motion.clamp01(USE.to(using || crossbow && CrossbowItem.isCharged(stack) ? 1 : 0)); // a loaded one aims where the game aims it
         Grip g = grip(item, stack);
         BASE.invert(INV);
-        if (!shield && free > 0.001f) {
+        if (free > 0.001f) {
             POSE.pose().identity().translate(side * 0.56f, -0.52f, -0.72f);
             POSE.normal().identity();
             item.layers[0].applyTransform(POSE);
@@ -68,36 +82,57 @@ public final class Hands {
             fist(side, 0, 0);
             FIST.y -= g.under ? 0.05f : 0.02f;
             FIST.x += side * 0.04f;
-            ARM.set(BASE).translate((FIST.x - AT.x) * free, (FIST.y - AT.y) * free, (FIST.z - AT.z) * free).mul(INV).mul(pose.last().pose());
+            if (crossbow) {
+                FIST.y += ABOVE;
+            }
+            TURN.identity();
+            if (stack.is(ItemTags.SWORDS)) { // blade straight up
+                POSE.pose().transformDirection(1, 1, 0, BLADE).normalize();
+                TURN.rotationTo(BLADE, UP);
+                TURN.slerp(STILL, 1 - free);
+            }
+            ARM.set(BASE).translate((FIST.x - AT.x) * free, (FIST.y - AT.y) * free, (FIST.z - AT.z) * free)
+                    .translate(AT).rotate(TURN).translate(-AT.x, -AT.y, -AT.z).mul(INV).mul(pose.last().pose());
+            pose.last().pose().set(ARM);
+        }
+        if (crossbow && free < 1) { // drawn or loaded, high enough for the hand below it to be seen
+            ARM.set(BASE).translate(0, 0.13f * (1 - free), 0).mul(INV).mul(pose.last().pose());
             pose.last().pose().set(ARM);
         }
         POSE.set(pose.last());
         item.layers[0].applyTransform(POSE);
         INV.mul(POSE.pose(), ARM);
-        if (shield) {
-            edge(item.layers[0].extents.get(), side);
+        if (crossbow && CrossbowItem.isCharged(stack)) { // aimed: the hand is further along the stock, at its side
+            ARM.transformPosition(8.6f / 16, 7.4f / 16, 0.5f, AT);
+            AT.add(side * 0.085f, -0.12f, 0.04f);
         } else {
             ARM.transformPosition(g.at, AT);
-            if (g.under) {
-                AT.add(side * 0.03f, 0.03f, 0.17f); // under the near edge, where it can be seen
+            if (crossbow) {
+                AT.y -= ABOVE; // it lies on the hand
             }
+        }
+        if (g.under) {
+            AT.add(side * 0.03f, 0.03f, 0.17f); // under the near edge, where it can be seen
         }
     }
 
-    /** A shield is held by its outer edge, or the arm would lie across the front of it. */
-    private static void edge(Vector3fc[] points, int side) {
-        float x = -9;
-        float top = -9;
-        float z = 0;
-        for (Vector3fc p : points) {
-            ARM.transformPosition(p, FIST);
-            if (FIST.x * side > x) {
-                x = FIST.x * side;
-                z = FIST.z;
-            }
-            top = Math.max(top, FIST.y);
-        }
-        AT.set(side * (x + 0.02f), top - 0.22f, z);
+    /** A shield is worn on the arm; it rests a little higher than the game has it, so that the arm in it is seen. */
+    public static void shield(PoseStack pose, SubmitNodeCollector out, int light, ItemStackRenderState item, AvatarRenderState who, boolean right, boolean using) {
+        float rest = 1 - Motion.clamp01(WORN[right ? 0 : 1].to(using ? 1 : 0));
+        BASE.invert(INV);
+        // where its middle is with the hand still, and where it should be: far enough away for the arm in it to be seen
+        int side = right ? 1 : -1;
+        POSE.pose().identity().translate(side * 0.56f, -0.52f, -0.72f);
+        POSE.normal().identity();
+        item.layers[0].applyTransform(POSE);
+        POSE.pose().transformPosition(0, 0, 0, AT);
+        FIST.set(side * (0.44f + 0.40f * rest), -0.50f - 0.08f * rest, -1.38f);
+        ARM.set(BASE).translate(FIST).scale(WORN_SIZE).translate(-AT.x, -AT.y, -AT.z).mul(INV).mul(pose.last().pose());
+        pose.last().pose().set(ARM);
+        POSE.set(pose.last());
+        item.layers[0].applyTransform(POSE);
+        INV.mul(POSE.pose(), ARM);
+        ShieldArm.draw(BASE_POSE, ARM, right, out, light, who);
     }
 
     /** Leaves the pose where the game's own arm has to be drawn for its fist to be at the grip. */
@@ -105,6 +140,7 @@ public final class Hands {
         fist(right ? 1 : -1, attack, equip);
         pose.last().set(BASE_POSE);
         pose.translate(AT.x, AT.y, AT.z);
+        pose.last().rotate(TURN.rotationZ(right ? LEAN : -LEAN));
         pose.scale(SIZE, SIZE, SIZE);
         pose.translate(-FIST.x, -FIST.y, -FIST.z);
     }

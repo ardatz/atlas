@@ -118,6 +118,9 @@ public abstract class PackMixin implements Packs.Has {
             x = this.leftPos + this.imageWidth - 84;
             w = 84;
         }
+        if (this.leftPos - w - 6 >= 2 && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("jei")) {
+            x = this.leftPos - w - 6; // JEI fills the right side with its items
+        }
         EditBox search = new EditBox(Minecraft.getInstance().font, x, this.topPos + 2, w, 18, Component.literal(AtlasLang.t("Ara")));
         search.setHint(Component.literal(AtlasLang.t("Ara...")));
         search.setValue(typed);
