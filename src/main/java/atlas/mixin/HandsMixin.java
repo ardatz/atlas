@@ -4,8 +4,11 @@ import atlas.AtlasZoom;
 import atlas.Motion;
 import atlas.world.Flight;
 import atlas.world.Hands;
+import atlas.world.Lantern;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -68,6 +71,19 @@ public abstract class HandsMixin {
     private void atlas$hold(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partial, float xRot, InteractionHand hand, float attack,
                             ItemStack stack, float equip, PoseStack pose, SubmitNodeCollector out, int light, CallbackInfo ci) {
         AvatarRenderState who = player.avatarRenderState;
+        if (who != null && Lantern.is(stack)) {
+            boolean right = (who.mainArm == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
+            pose.pushPose();
+            org.joml.Vector3f fist = Hands.fist(pose, right);
+            Hands.back(pose);
+            Lantern.hang(pose, out, stack, right, fist, attack, light);
+            if (!who.isInvisible) {
+                Hands.arm(pose, right, attack, equip);
+                this.renderPlayerArm(pose, out, light, equip, attack, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
+            }
+            pose.popPose();
+            return;
+        }
         if (!Hands.on() || who == null || who.isInvisible) {
             return;
         }
@@ -93,6 +109,13 @@ public abstract class HandsMixin {
         Hands.arm(pose, right, attack, equip);
         this.renderPlayerArm(pose, out, light, equip, attack, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
         pose.popPose();
+    }
+
+    /** A lantern hangs from its chain already. */
+    @WrapWithCondition(method = "submitArmWithItem", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
+    private boolean atlas$hung(ItemStackRenderState item, PoseStack pose, SubmitNodeCollector out, int light, int overlay, int outline, @Local(argsOnly = true) ItemStack stack) {
+        return !Lantern.is(stack);
     }
 
     @Inject(method = "submitArmWithItem", at = @At("RETURN"))

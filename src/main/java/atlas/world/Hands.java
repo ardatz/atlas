@@ -88,6 +88,11 @@ public final class Hands {
         return !Atlas.off() && Atlas.Set.HANDS.on();
     }
 
+    /** Back to that space. */
+    public static void back(PoseStack pose) {
+        pose.last().set(BASE_POSE);
+    }
+
     /** The space the arm lives in: remembered before the item moves away from it. */
     public static void base(PoseStack pose) {
         BASE_POSE.set(pose.last());
@@ -160,6 +165,17 @@ public final class Hands {
         if (g.under) {
             AT.add(side * 0.02f, 0.05f, 0.24f); // under the near edge, where it can be seen
         }
+    }
+
+    /** The hand as it holds any tool, moved by the game as it moves any item; here only to tell where that fist is, for something to hang from. */
+    public static Vector3f fist(PoseStack pose, boolean right) {
+        size = SIZE;
+        reach = 0;
+        int side = right ? 1 : -1;
+        fist(side, 0, 0);
+        BASE.invert(INV);
+        INV.mul(pose.last().pose(), ARM);
+        return ARM.translate(-side * 0.56f, 0.52f, 0.72f).transformPosition(FIST.x + side * 0.04f, FIST.y - LOWER - 0.02f, FIST.z, AT);
     }
 
     /** Food and drink go to the mouth, which is below the picture's middle, not to the eyes. */

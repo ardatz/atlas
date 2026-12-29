@@ -21,7 +21,8 @@ değiştirmez.
 - **Ekran düzeni**: oyun ekranındaki her parçayı istediğin yere sürükle. Parçalar kenarlara ve birbirine hizalanır, başka
   pencere boyutlarında yerini korur, tek tek ya da topluca sıfırlanır. **H** tuşuyla ya da Atlas ayarlarından açılır.
 - **Eller**: ana elinde bir şey varken oyunun kendi kolu yerinde kalır ve onu tutar. Kalkan iç yüzündeki tutamaktan
-  tutulur. Boş el oyundakinin aynısıdır.
+  tutulur. Fener, elin tuttuğu zincirden sarkar; yürürken, dönerken, zıplarken ve
+  vururken sallanır. Boş el oyundakinin aynısıdır.
 - **Sandıklar ve kitaplar**: her sandık, bakır sandık, fıçı ve shulker kutusu kendi malzemesiyle açılır. Kitaplar açılır,
   sayfaları çevrilir ve kapanır.
 - **F5**: kamera bir anda geçmek yerine yeni yerine uçar ve blokların içinden geçmez. Arkadan bakış sağ
