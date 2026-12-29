@@ -287,6 +287,7 @@ public final class Play {
         private float[] pop = new float[0];
         private float before = -1;
         private float wave = 9;
+        float sated;
 
         Beads(boolean meat) {
             this.meat = meat;
@@ -358,6 +359,9 @@ public final class Play {
                             continue;
                         }
                     }
+                    if (sated > i * 2) {
+                        Icons.halo(m, cx, cy, size, turn, Math.min(1, (float) Math.ceil(sated - i * 2) * 0.5f), glow());
+                    }
                     Icons.haunch(m, cx, cy, size, turn, fill[i], c);
                 } else {
                     Icons.heart(m, cx, cy, size, turn, fill[i], c);
@@ -411,10 +415,8 @@ public final class Play {
         if (Atlas.Set.ICONS.on()) {
             boolean ill = p.hasEffect(MobEffects.WITHER) || p.hasEffect(MobEffects.POISON);
             float left = HEARTS.draw(g, lx, y, w, health, max, gold, color, false, low > 0 || ill, 0);
+            MEALS.sated = Atlas.Set.SATURATION.on() ? p.getFoodData().getSaturationLevel() : 0;
             float right = MEALS.draw(g, rx, y, w, food, 20, 0, meat, true, food <= 6, held != null ? held.nutrition() : 0);
-            if (Atlas.Set.SATURATION.on()) {
-                saturation(g, p, rx, y + h + 1.6f, w);
-            }
             armour(g, p, lx, left - 2, w);
             if (mount != null) {
                 right = MOUNTS.draw(g, rx, right - 8, w, Math.max(0, mount.getHealth()), Math.max(1, mount.getMaxHealth()), 0, 0xFFE8604A, true, false, 0);
@@ -435,16 +437,22 @@ public final class Play {
         float rate = 1.1f + (1 - health / max) * 2.2f; // the heart hurries when there is less of it
         float beat = (float) Math.pow(Math.max(0, Math.sin(Motion.time() * rate * 3.1f)), 8) * Motion.idle();
         float after = held != null && food < 20 ? Math.min(20, food + held.nutrition()) / 20.0f : 0;
+        float full = Atlas.Set.SATURATION.on() ? SATED.to(Math.min(1, p.getFoodData().getSaturationLevel() / 20.0f)) : 0;
+        int gild = glow();
+        if (full > 0.004f) { // hidden hunger gilds the edge of the bar and the haunch at its end
+            Mesh m = Mesh.ink();
+            m.rect(rx + w * (1 - full) - 1.2f, y - 1.6f, rx + w + 1.6f, y + h + 1.6f, gild);
+            m.glow(rx + w * (1 - full), y + h * 0.5f, 7, Slab.alpha(gild, 0.4f));
+            m.draw(g);
+        }
         FOOD.draw(g, rx, y, w, h, food / 20.0f, food, p.hasEffect(MobEffects.HUNGER) ? 0xFF8E9A45 : 0xFFF29A2C, true, after);
         Mesh ends = Mesh.ink();
         ends.glow(lx - 6, y + 5, 13 + beat * 6, Slab.alpha(color, 0.35f));
         Icons.heart(ends, lx - 6, y + 5 + LIFE.shift(), 15 + beat * 3.4f, (float) Math.sin(Motion.time() * 1.3f) * 0.5f * Motion.idle(), 1, color);
         float hop = Math.max(0, FOOD.jolt.value) * 0.6f;
+        Icons.halo(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), full > 0.004f ? Math.max(0.12f, full) : 0, gild);
         Icons.haunch(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), 1, meat);
         ends.draw(g);
-        if (Atlas.Set.SATURATION.on()) {
-            saturation(g, p, rx, y + h + 1.6f, w);
-        }
         if (Atlas.Set.NUMBERS.on()) {
             int key = Math.round(health * 2) * 4096 + Math.round(gold * 2);
             if (key != LIFE.textKey) {
@@ -473,11 +481,10 @@ public final class Play {
         air(g, p, rx, up, w);
     }
 
-    private static void saturation(GuiGraphicsExtractor g, Player p, float rx, float y, float w) {
-        float sat = Math.min(1, p.getFoodData().getSaturationLevel() / 20.0f);
-        Mesh m = Mesh.ink();
-        m.rect(rx + w * (1 - sat), y, rx + w, y + 1.4f, 0xFFFFE066);
-        m.draw(g);
+    private static final Motion.Spring SATED = new Motion.Spring(0, 90, 18);
+
+    private static int glow() {
+        return Slab.mix(0xFFFFD23C, 0xFFFFF3B0, 0.5f + 0.5f * (float) Math.sin(Motion.time() * 2.4f) * Motion.idle());
     }
 
     private static void air(GuiGraphicsExtractor g, Player p, float rx, float up, float w) {
@@ -507,18 +514,23 @@ public final class Play {
         if (armour <= 0) {
             return;
         }
-        // each piece worn is one cube in its own metal; the line says how much it protects
-        float at = x + 3;
+        // each piece worn is one chestplate in its own metal; the line says how much it protects
+        float at = x + 4;
+        Mesh icons = Mesh.ink();
         for (EquipmentSlot e : WORN) {
             ItemStack s = p.getItemBySlot(e);
             if (s.isEmpty()) {
                 continue;
             }
-            Mats mat = metal(s);
             float worn = s.isDamageableItem() ? 1 - s.getDamageValue() / (float) s.getMaxDamage() : 1;
-            Slab.cube(g, mat, mat, at, y - 1, 5.2f, 0.785f, 0.5f, worn < 0.12f ? 0.7f + 0.5f * (float) Math.sin(Motion.time() * 8) : 1.1f, 1);
-            at += 9;
+            int color = metal(s);
+            if (worn < 0.12f) {
+                color = Slab.mix(color, 0xFFFF4030, 0.5f + 0.5f * (float) Math.sin(Motion.time() * 8));
+            }
+            Icons.plate(icons, at, y - 2.8f, 11, (float) Math.sin(Motion.time() * 1.2f + at) * 0.3f * Motion.idle(), color);
+            at += 12.5f;
         }
+        icons.draw(g);
         float share = Math.min(1, armour / 20.0f);
         Mesh m = Mesh.ink();
         m.rect(at, y - 2, x + w, y, 0xA0101218);
@@ -526,13 +538,14 @@ public final class Play {
         m.draw(g);
     }
 
-    private static final Map<Object, Mats> METAL = new IdentityHashMap<>();
+    private static final Map<Object, Integer> METAL = new IdentityHashMap<>();
 
-    private static Mats metal(ItemStack s) {
+    private static int metal(ItemStack s) {
         return METAL.computeIfAbsent(s.getItem(), i -> {
             String n = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
-            return n.startsWith("diamond") ? Mats.DIAMOND : n.startsWith("gold") ? Mats.GOLD : n.startsWith("netherite") ? Mats.NETHERITE
-                    : n.startsWith("copper") ? Mats.COPPER : n.startsWith("leather") ? Mats.OAK : n.startsWith("turtle") ? Mats.EMERALD : Mats.IRON;
+            return n.startsWith("diamond") ? 0xFF3FD8CC : n.startsWith("gold") ? 0xFFF7CF3A : n.startsWith("netherite") ? 0xFF5D5560
+                    : n.startsWith("copper") ? 0xFFD9774B : n.startsWith("leather") ? 0xFF9A5B34 : n.startsWith("turtle") ? 0xFF47B04A
+                    : n.startsWith("chainmail") ? 0xFF8E949E : 0xFFD4D7DC;
         });
     }
 

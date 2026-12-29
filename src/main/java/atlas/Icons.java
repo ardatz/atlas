@@ -34,6 +34,19 @@ public final class Icons {
             "...####ooo.",
             "........ooo",
             ".........o."};
+    private static final String[] PLATE = {
+            "###.....###",
+            "#**#...#++#",
+            "#*++###++-#",
+            "#*+++++++-#",
+            "###*++++###",
+            "..#*+++-#..",
+            "..#*+++-#..",
+            "..#*+++-#..",
+            "..#*+++-#..",
+            "..#++---#..",
+            "..#######.."};
+    private static final int[][] PLATE_RUNS = runs(PLATE);
     /** Runs of equal pixels: x0, x1, y, kind. */
     private static final int[][] HEART_RUNS = runs(HEART);
     private static final int[][] HAUNCH_RUNS = runs(HAUNCH);
@@ -125,6 +138,29 @@ public final class Icons {
     public static void haunch(Mesh m, float cx, float cy, float size, float turn, float fill, int color) {
         float a = (color >>> 24) / 255.0f;
         shape(m, HAUNCH_RUNS, cx, cy, size, turn, 1, fill, color, Slab.alpha(0xFF2E1505, a), Slab.alpha(0xFFF4EBDA, a));
+    }
+
+    /** Armour: a chestplate in the metal it is made of. */
+    public static void plate(Mesh m, float cx, float cy, float size, float turn, int color) {
+        shape(m, PLATE_RUNS, cx, cy, size, turn, 1, 1, color, Slab.mix(color, 0xFF0A0B12, 0.78f), 0);
+    }
+
+    /** The light a haunch stands in while there is hidden hunger left: an outline that follows its shape, from the right. */
+    public static void halo(Mesh m, float cx, float cy, float size, float turn, float fill, int color) {
+        if (fill <= 0.01f) {
+            return;
+        }
+        float px = size / 11;
+        float c = Math.abs((float) Math.cos(turn));
+        float cut = fill >= 1 ? -9 : cx + (11 * (1 - fill) - 5.5f) * px * c;
+        for (int[] r : HAUNCH_RUNS) {
+            float x0 = Math.max(cut, cx + (r[0] - 5.5f) * px * c - px * 1.15f);
+            float x1 = cx + (r[1] - 5.5f) * px * c + px * 1.15f;
+            float y0 = cy + (r[2] - 5.5f) * px;
+            if (x1 > x0) {
+                m.rect(x0, y0 - px * 1.15f, x1, y0 + px * 2.15f, color);
+            }
+        }
     }
 
     // ---- heads -------------------------------------------------------------------------------------------------------

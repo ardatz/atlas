@@ -199,6 +199,7 @@ public final class Slab {
         float r = 9.0f;
         int in = (int) (90 * Motion.clamp01(a)) << 24;
         y0 += 4;
+        m.rect(x0, y1, x1, y1 + 5, in); // the strip the slab itself does not hide
         y1 += 5;
         m.quad(x0 - r, y0 - r, x0, y0, x1, y0, x1 + r, y0 - r, 0, in, in, 0);
         m.quad(x0, y1, x0 - r, y1 + r, x1 + r, y1 + r, x1, y1, in, 0, 0, in);

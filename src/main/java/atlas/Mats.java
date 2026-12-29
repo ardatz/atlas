@@ -69,6 +69,11 @@ public enum Mats {
     END("end_portal_frame_side", 0xFFFFFFFF),
     /** Not a block: drawn as two player heads. */
     HEADS("terracotta", 0xFFFFFFFF),
+    BARREL_TOP("barrel_top", 0xFFFFFFFF),
+    BARREL("barrel_side", 0xFFFFFFFF),
+    PURPUR("purpur_block", 0xFFFFFFFF),
+    /** Not a block texture: drawn as planks with an iron latch. */
+    CHEST("oak_planks", 0xFFD9A25C),
     CRAFT_SIDE("crafting_table_side", 0xFFFFFFFF),
     LOOM_TOP("loom_top", 0xFFFFFFFF),
     LOOM_SIDE("loom_side", 0xFFFFFFFF),

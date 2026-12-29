@@ -24,22 +24,27 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Hands that hold things. Each item is asked where it would be gripped; a fist in the player's own skin is closed
- * round that spot, and the forearm runs from there to an elbow just out of sight, so the hand goes wherever the
- * item goes: swings, equips, bites, drawn strings.
+ * The player's own arm, box, skin and sleeve as the game has them, kept in view while something is held: its end
+ * comes up from below and closes on the spot the item is gripped at, and follows it through swings, equips, bites
+ * and drawn strings.
  */
 public final class Hands {
     /** Size of one skin pixel of the hand. */
-    private static final float PX = 0.0475f;
+    private static final float PX = 0.0265f;
 
     /** Where and how something is held. */
     private static final class Grip {
         final Vector3f at = new Vector3f();
         final Vector3f axis = new Vector3f(0, 1, 0);
-        float thick = 0.7f;
-        float curl = 1;
         /** The palm lies under it instead of closing round it. */
         boolean under;
+        /** Broad things are held smaller. */
+        boolean wide;
+        boolean tool;
+        /** Keeps the slope the game gives it. */
+        boolean level;
+        float lean = 0.12f;
+        float x = 0.735f;
     }
 
     /** One hand's surface for this frame. */
@@ -113,12 +118,15 @@ public final class Hands {
         if (stack.is(Items.BOW)) {
             g.at.set(4.2f / 16, 11.8f / 16, 0.5f);
             g.axis.set(1, 1, 0).normalize();
+            g.x = 0.54f;
+            g.level = true;
             return g;
         }
         if (stack.is(Items.CROSSBOW)) {
             g.at.set(11.6f / 16, 4.4f / 16, 0.5f);
             g.axis.set(-1, 1, 0).normalize();
-            g.thick = 0.9f;
+            g.level = true;
+            g.x = 0.56f;
             return g;
         }
         if (!flat) {
@@ -126,10 +134,8 @@ public final class Hands {
             float h = hi.y - lo.y;
             if (w < 0.45f && h > 0.45f || h > w * 3) { // a pole of some kind
                 g.at.set((lo.x + hi.x) / 2, lo.y + h * (h > 1.2f ? 0.5f : 0.24f), (lo.z + hi.z) / 2);
-                g.thick = Math.clamp(w * 5, 0.7f, 1.6f);
             } else {
                 g.under = true;
-                g.curl = 0.34f;
                 g.at.set((lo.x + hi.x) / 2, lo.y, (lo.z + hi.z) / 2);
             }
             return g;
@@ -157,8 +163,10 @@ public final class Hands {
             slant = spread < 0.36f;
         }
         if (slant) {
-            float at = low / 2 + 3.7f / 16;
+            float at = low / 2 + 2.6f / 16;
             g.at.set(at, at, 0.5f);
+            g.lean = 0.42f;
+            g.tool = true;
             g.axis.set(1, 1, 0).normalize();
         } else {
             float left = 9;
@@ -169,8 +177,8 @@ public final class Hands {
                     right = Math.max(right, p.x());
                 }
             }
-            g.at.set((left + right) / 2, bottom + (right - left < 0.3f ? 4.2f : 2.4f) / 16, 0.5f);
-            g.curl = right - left > 0.3f ? 0.72f : 1;
+            g.at.set((left + right) / 2, bottom + (right - left < 0.3f ? 1.7f : 1.0f) / 16, 0.5f);
+            g.wide = right - left > 0.3f;
         }
         return g;
     }
@@ -194,10 +202,16 @@ public final class Hands {
             pose.translate(right ? -0.02f : 0.02f, 0.10f, 0);
             pose.scale(0.78f, 0.78f, 0.78f);
         }
+        if (board) {
+            pose.last().pose().translateLocal(right ? -0.09f : 0.09f, 0.03f, 0);
+        }
         POSE.set(pose.last());
         item.layers[0].applyTransform(POSE);
         INV.mul(POSE.pose(), M);
         float side = right ? 1 : -1;
+        if (!board) {
+            settle(pose, item, g, right, using);
+        }
         if (board) {
             rim(item.layers[0].extents.get(), side);
         } else {
@@ -208,19 +222,22 @@ public final class Hands {
         if (g.under && !board) {
             // under the near corner, thumb up its side
             M.transformDirection(0, 1, 0, N).normalize();
-            O.add(side * 0.125f, 0.03f, 0.085f);
+            O.add(side * 0.09f, -0.02f, 0.10f);
             elbow(side, O);
             X.set(F).negate();
             X.sub(new Vector3f(N).mul(N.dot(X))).normalize();
             cross(right, X, N, A);
-            draw(right, out, light, who, g.curl, 0.05f, 0.9f);
+            draw(right, out, light, who);
             return;
+        }
+        if (!board) {
+            O.z += g.tool ? 0.06f : 0.02f;
         }
         elbow(side, O);
         X.set(F).negate();
         X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
         cross(right, A, X, N);
-        draw(right, out, light, who, board ? 1 : g.curl, board ? 1.1f : g.thick, 0);
+        draw(right, out, light, who);
         if (bow || stack.is(Items.CROSSBOW) && using) {
             // the other hand pulls the string back
             float back = Math.clamp(use, 0.0f, 1.0f);
@@ -233,13 +250,47 @@ public final class Hands {
             X.set(F).negate();
             X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
             cross(!right, A, X, N);
-            size = 0.72f;
-            draw(!right, out, light, who, 0.95f, 0.35f, 0);
-            size = 1;
+            draw(!right, out, light, who);
         }
     }
 
-    /** A shield is held by its inner edge, a little below the middle. */
+    private static final Motion.Spring[] FREE = {new Motion.Spring(0, 160, 24), new Motion.Spring(0, 160, 24)};
+    private static final Matrix4f REST = new Matrix4f();
+    private static final Vector3f OFF = new Vector3f();
+    /** Where a closed hand rests: beside and above the bars of the game screen, whatever it holds. */
+    private static final Vector3f PLACE = new Vector3f(0.745f, -0.375f, -0.72f);
+
+    /** Moves the item so that the spot it is gripped at rests where hands rest, and makes tools a size that fits a hand. */
+    private static void settle(PoseStack pose, ItemStackRenderState item, Grip g, boolean right, boolean using) {
+        float side = right ? 1 : -1;
+        float away = Motion.clamp01(FREE[right ? 0 : 1].to(using ? 1 : 0));
+        float rest = g.wide ? 0.66f : g.tool ? 0.87f : 0.96f;
+        float small = g.under ? 0.8f + 0.2f * away : rest + (1 - rest) * away;
+        POSE.pose().identity().translate(side * 0.56f - side * 0.035f, -0.415f, -0.77f);
+        POSE.normal().identity();
+        if (g.under) {
+            POSE.pose().translate(right ? -0.02f : 0.02f, 0.10f, 0).scale(0.78f);
+        }
+        item.layers[0].applyTransform(POSE);
+        POSE.pose().transformPosition(g.at, OFF);
+        float tx = side * (g.under ? 0.68f : g.x);
+        float ty = g.under ? -0.36f : PLACE.y;
+        OFF.set(tx - OFF.x, ty - OFF.y, g.under ? 0 : g.level ? -1.0f - OFF.z : PLACE.z - OFF.z).mul(1 - away);
+        M.transformPosition(g.at, O);
+        float roll = 0;
+        if (!g.under && !g.level) {
+            // tools lean in over the picture instead of out of it; measured at rest, so that swings keep their arc
+            POSE.pose().transformDirection(g.axis, A);
+            roll = ((float) Math.atan2(A.x, A.y) + side * g.lean) * (1 - away);
+        }
+        // in the space both hands share: shrink about the grip, then slide
+        REST.identity().translate(OFF).translate(O).rotateZ(roll).scale(small).translate(-O.x, -O.y, -O.z);
+        TILT.set(BASE).mul(REST).mul(INV).mul(pose.last().pose());
+        pose.last().pose().set(TILT);
+        REST.mul(M, M);
+    }
+
+    /** A shield is held by its outer edge. */
     private static void rim(Vector3fc[] points, float side) {
         E1.set(9);
         E2.set(-9);
@@ -247,18 +298,18 @@ public final class Hands {
             E1.min(p);
             E2.max(p);
         }
-        float z = (E1.z + E2.z) * 0.5f;
-        M.transformPosition(E1.x, (E1.y + E2.y) * 0.5f, z, O);
-        M.transformPosition(E2.x, (E1.y + E2.y) * 0.5f, z, P);
-        if (P.x * side < O.x * side) {
-            O.set(P);
+        O.set(-9 * side, -9, 0);
+        for (int i = 0; i < 8; i++) { // the upper corner of the plate on this hand's side; what sticks out behind it is its handle
+            M.transformPosition((i & 1) == 0 ? E1.x : E2.x, (i & 4) == 0 ? E1.y : E2.y, (i & 2) == 0 ? E1.z : E2.z, P);
+            float past = (P.x - O.x) * side;
+            if (past > 0.1f || past > -0.1f && (P.y > O.y + 0.1f || P.y > O.y - 0.1f && P.z < O.z)) {
+                O.set(P);
+            }
         }
-        O.x += side * 0.02f;
         M.transformDirection(0, 1, 0, A).normalize();
-        if (A.y < 0) {
-            A.negate();
-        }
-        O.fma(-0.12f, A);
+        O.x -= side * 0.03f;
+        O.y -= 0.24f;
+        O.z += 0.11f;
     }
 
     /** Held things sit a little higher and further in than the game puts them, so the hand comes into view. */
@@ -281,7 +332,7 @@ public final class Hands {
         X.set(F).negate();
         X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
         cross(right, A, X, N);
-        draw(right, out, light, who, 0.52f + punch * 0.5f + 0.05f * idle * (float) Math.sin(t * 1.1f), 0.6f, 0.15f);
+        draw(right, out, light, who);
     }
 
     /** Hands at the lower corners of an open map; the pose is the map's own, 128 to a side, y down. */
@@ -291,18 +342,18 @@ public final class Hands {
         }
         INV.mul(pose.last().pose(), M);
         float side = right ? 1 : -1;
-        M.transformPosition(64 + side * 66, 104, 0, O);
+        M.transformPosition(64 + side * 60, 118, 0, O);
         M.transformDirection(0, -1, 0, A).normalize();
         A.add(-side * 0.35f, 0, 0).normalize();
         elbow(side, O);
         X.set(F).negate();
         X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
         cross(right, A, X, N);
-        draw(right, out, light, who, 0.18f, 0.25f, 0);
+        draw(right, out, light, who);
     }
 
     private static void elbow(float side, Vector3f from) {
-        F.set(side * 1.02f, -1.30f - lower * 0.5f, 0.02f).sub(from).normalize();
+        F.set(side * 0.98f, -1.25f - lower * 0.5f, -0.58f).sub(from).normalize();
     }
 
     private static void cross(boolean right, Vector3f a, Vector3f b, Vector3f to) {
@@ -330,7 +381,7 @@ public final class Hands {
     private static final Vector3f E2 = new Vector3f();
     private static final float[] C = new float[24];
 
-    private static void draw(boolean right, SubmitNodeCollector out, int light, AvatarRenderState who, float curl, float thick, float open) {
+    private static void draw(boolean right, SubmitNodeCollector out, int light, AvatarRenderState who) {
         slim = who.skin.model() == PlayerModelType.SLIM;
         rightNow = right;
         boolean sleeve = right ? who.showRightSleeve : who.showLeftSleeve;
@@ -339,7 +390,7 @@ public final class Hands {
         grow = 0;
         shape = right ? RIGHT : LEFT;
         shape.n = 0;
-        build(curl, thick, open);
+        build();
         send(out, light, who, shape);
         if (sleeve) {
             if (right) {
@@ -347,10 +398,10 @@ public final class Hands {
             } else {
                 u0 += 16;
             }
-            grow = 0.17f;
+            grow = 0.25f;
             shape = right ? RIGHT_OVER : LEFT_OVER;
             shape.n = 0;
-            build(curl, thick, open);
+            build();
             send(out, light, who, shape);
         }
     }
@@ -370,82 +421,17 @@ public final class Hands {
         }
     }
 
-    private static final float[] LONG = {1.55f, 1.9f, 2.0f, 1.8f};
-
-    private static void build(float curl, float thick, float open) {
-        float half = slim ? 1.35f : 1.7f;
-        float palmZ = -thick - 0.85f;
-        // forearm, from the wrist back towards the elbow, a little thinner at the wrist
-        E1.set(-2.0f, 0, palmZ);
-        world(E1, P);
-        E2.set(P).fma(PX * size * 11.5f, F);
-        T.set(A).sub(new Vector3f(F).mul(F.dot(A))).normalize();
-        limb(E2, P, T, 2.15f, half + 0.15f, 1.85f, half - 0.35f, 20, 29.3f, 0.80f, 1.0f);
-        // palm
-        seg(-2.5f, 0, palmZ, 1, 0, 0, 3.7f, 1.95f, 0.95f, 2.0f, 0.85f, 28.2f, 30.2f, 0.94f, 1.0f, -2, 2);
-        // four fingers, each with its own length and three joints
-        for (int i = 0; i < 4; i++) {
-            float y = -1.5f + i;
-            float c = curl * (1 + (1.5f - i) * 0.05f) + (i == 3 ? -0.05f * open : 0);
-            float a1 = c * 1.30f;
-            float a2 = a1 + c * 1.45f;
-            float a3 = a2 + c * 0.75f;
-            float len = LONG[i];
-            float x = 0.95f;
-            float z = palmZ;
-            float tone = 0.93f + (i % 2) * 0.05f;
-            x = finger(x, y, z, a1, len, 0.47f, 0.60f, 0.47f, 0.52f, 29.6f, 30.8f, tone);
-            z = fz;
-            x = finger(x, y, z, a2, len * 0.72f, 0.47f, 0.52f, 0.45f, 0.48f, 30.6f, 31.5f, tone * 0.98f);
-            z = fz;
-            finger(x, y, z, a3, len * 0.5f, 0.45f, 0.48f, 0.40f, 0.42f, 31.2f, 32, tone * 0.96f);
-        }
-        // the thumb closes over from the other side
-        float t = 0.35f + curl * 0.65f;
-        seg(-1.5f, 1.55f, palmZ + 0.2f, 0.62f, 0.50f, 0.30f + 0.75f * t, 2.0f, 0.66f, 0.62f, 0.58f, 0.55f, 29.2f, 30.6f, 0.96f, 1, 1, 2);
-        seg(tx, ty, tz, 0.80f, -0.10f - 0.25f * t, 0.05f + 0.35f * t, 1.55f, 0.56f, 0.54f, 0.46f, 0.44f, 30.6f, 32, 1, 1, 1, 2);
-    }
-
-    private static float fz;
-    private static float tx;
-    private static float ty;
-    private static float tz;
-
-    private static float finger(float x, float y, float z, float angle, float len, float w0, float h0, float w1, float h1, float r0, float r1, float tone) {
-        float dx = (float) Math.cos(angle);
-        float dz = (float) Math.sin(angle);
-        float column = y + 2;
-        seg(x, y, z, dx, 0, dz, len, w0, h0, w1, h1, r0, r1, tone, tone, y - 0.5f, y + 0.5f);
-        fz = tz;
-        return tx;
+    /** The player's arm as the game itself models it: one box, twelve pixels long, its last pixels round what is held. */
+    private static void build() {
+        float half = slim ? 1.5f : 2.0f;
+        E2.set(O).fma(-2.0f * PX * size, F);
+        P.set(E2).fma(12 * PX * size, F);
+        T.set(A).fma(-F.dot(A), F).normalize();
+        limb(P, E2, T, half, 2, half, 2, 20, 32, 1, 1);
     }
 
     private static void world(Vector3f h, Vector3f to) {
         to.set(O).fma(h.x * PX * size, X).fma(h.y * PX * size, A).fma(h.z * PX * size, N);
-    }
-
-    /** A joint-to-joint piece in hand space: start, direction, length, half sizes at both ends, skin rows and columns. */
-    private static void seg(float x, float y, float z, float dx, float dy, float dz, float len, float w0, float h0, float w1, float h1,
-                            float r0, float r1, float l0, float l1, float c0, float c1) {
-        float n = 1 / (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        dx *= n;
-        dy *= n;
-        dz *= n;
-        tx = x + dx * len;
-        ty = y + dy * len;
-        tz = z + dz * len;
-        E1.set(x, y, z);
-        world(E1, E2);
-        E1.set(tx, ty, tz);
-        world(E1, P);
-        // sideways: across the knuckles, kept square to the direction
-        D.set(X).mul(dx).fma(dy, A).fma(dz, N);
-        T.set(A).fma(-D.dot(A), D).normalize();
-        columns0 = c0;
-        columns1 = c1;
-        limb(E2, P, T, w0, h0, w1, h1, r0, r1, l0, l1);
-        columns0 = -2;
-        columns1 = 2;
     }
 
     private static float columns0 = -2;
@@ -465,7 +451,7 @@ public final class Hands {
             Vector3f c = e == 0 ? from : to;
             float w = ((e == 0 ? w0 : w1) + g) * px;
             float h = ((e == 0 ? h0 : h1) + g) * px;
-            float push = (e == 0 ? -g : g) * px * 0.5f;
+            float push = (e == 0 ? -g : g) * px;
             for (int k = 0; k < 4; k++) {
                 float a = k == 0 || k == 3 ? -1 : 1; // side: pinky, index, index, pinky
                 float b = k < 2 ? -1 : 1; // back, back, palm, palm
@@ -508,12 +494,11 @@ public final class Hands {
         float a = v0 + r0 - 16;
         float b = v0 + r1 - 16;
         quad(0, 1, 5, 4, back0, back1, a, b, -S.x, -S.y, -S.z, l0, l1);
-        quad(1, 2, 6, 5, index0, index1, a, b, side.x, side.y, side.z, l0 * 0.93f, l1 * 0.93f);
-        quad(2, 3, 7, 6, palm1, palm0, a, b, S.x, S.y, S.z, l0 * 0.97f, l1 * 0.97f);
-        quad(3, 0, 4, 7, pinky1, pinky0, a, b, -side.x, -side.y, -side.z, l0 * 0.86f, l1 * 0.86f);
-        // the ends take the skin's own fingertip square
-        quad(4, 5, 6, 7, back0, back1, b - 0.9f, b - 0.1f, D.x, D.y, D.z, l1 * 0.95f, l1 * 0.95f);
-        quad(1, 0, 3, 2, back1, back0, a + 0.1f, a + 0.9f, -D.x, -D.y, -D.z, l0 * 0.8f, l0 * 0.8f);
+        quad(1, 2, 6, 5, index0, index1, a, b, side.x, side.y, side.z, l0, l1);
+        quad(2, 3, 7, 6, palm1, palm0, a, b, S.x, S.y, S.z, l0, l1);
+        quad(3, 0, 4, 7, pinky1, pinky0, a, b, -side.x, -side.y, -side.z, l0, l1);
+        // the end of the arm has its own square on the skin
+        quad(4, 5, 6, 7, u0 + 4 + w, u0 + 4 + 2 * w, v0 + 4, v0, D.x, D.y, D.z, l1, l1);
     }
 
     /** Corners p,q at the start row and r,s at the end row. */

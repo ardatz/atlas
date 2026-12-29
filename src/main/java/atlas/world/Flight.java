@@ -158,10 +158,14 @@ public final class Flight {
         float tilt = Mth.lerp(Math.clamp(free, 0.0f, 1.0f), own, place == Place.PACK ? 6 : 16);
         cam.atlas$place(eyes);
         cam.atlas$aim(yaw + turn, tilt);
-        cam.atlas$slide(-(dist > 0.05f ? cam.atlas$reach(dist) : dist), 0, 0);
         if (side > 0.01f) {
-            cam.atlas$slide(0, -0.45f * side, 0);
+            // step aside first, as far as the blocks allow, so that you stand at the left of the picture
+            cam.atlas$aim(yaw + turn - 90, 0);
+            float room = Math.max(0, cam.atlas$reach(1.02f * side) - 0.08f);
+            cam.atlas$slide(-room, -0.38f * side, 0);
+            cam.atlas$aim(yaw + turn, tilt);
         }
+        cam.atlas$slide(-(dist > 0.05f ? cam.atlas$reach(dist) : dist), 0, 0);
         cam.atlas$outside(dist > 0.7f);
         if (place != Place.PAUSED && place != Place.PACK && Math.abs(dist - far) < 0.012f && Math.abs(turn - turnTo) < 0.35f && Math.abs(DIST.speed) < 0.06f
                 && free < 0.01f && Math.abs(TURN.speed) < 1.5f) {
