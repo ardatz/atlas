@@ -72,11 +72,13 @@ public final class Hands {
     private static final Vector3f FIST = new Vector3f();
     private static final Vector3f ELBOW = new Vector3f();
     private static final Vector3f WAY = new Vector3f();
-    /** The arm behind a shield is further from the eye in the same picture: slimmer, so that it does not hide what it holds. */
+    /** The arm behind a shield, or one held up, is further from the eye in the same picture: slimmer, so that it does not hide what it holds. */
     private static final float BEHIND = 0.70f;
-    /** The arm that reaches down from above: slim, so that it leaves the view free, and long enough to leave the picture. */
-    private static final float ABOVE_SIZE = 0.56f;
-    private static final float HIGH = 1.6f;
+    /** How far from its usual place the fist that holds a lantern's chain is. */
+    private static final Vector3f RAISED = new Vector3f(0.04f, 0.34f, 0);
+    /** That arm leans further out than the others, or it would stand in front of what hangs there. */
+    private static final float OUT = 0.80f;
+    private static float lean = LEAN;
     private static float size = SIZE;
     /** How far the arm in hand follows REACH instead of the resting pose. */
     private static float reach;
@@ -100,6 +102,7 @@ public final class Hands {
     public static void base(PoseStack pose) {
         BASE_POSE.set(pose.last());
         BASE.set(pose.last().pose());
+        lean = LEAN;
     }
 
     /** Brings the item to where the fist of the game's empty hand rests, unless it is being used: then it moves as the game moves it. */
@@ -206,7 +209,7 @@ public final class Hands {
         ELBOW.sub(FIST);
         float length = ELBOW.length() * size;
         ELBOW.normalize();
-        TURN.rotationZ(side * LEAN);
+        TURN.rotationZ(side * lean);
         TURN.transform(ELBOW, WAY);
         if (reach > 0) {
             WAY.lerp(BLADE.set(side * REACH.x, REACH.y, REACH.z), reach).normalize();
@@ -235,18 +238,14 @@ public final class Hands {
         ARM.m20(longer * WAY.z * WAY.x).m21(longer * WAY.z * WAY.y).m22(1 + longer * WAY.z * WAY.z);
     }
 
-    /** The same arm coming down from above, its fist closed round the end of a lantern's chain. */
-    public static void above(PoseStack pose, boolean right, Vector3f at) {
-        fist(right ? 1 : -1, 0, 0);
-        ELBOW.sub(FIST).normalize();
-        STILL.rotationTo(ELBOW, Lantern.way(right, WAY));
-        pose.translate(at.x, at.y, at.z);
-        lengthen(HIGH - 1);
-        pose.last().pose().mul(ARM);
-        pose.last().rotate(STILL);
-        STILL.identity();
-        pose.scale(ABOVE_SIZE, ABOVE_SIZE, ABOVE_SIZE);
-        pose.translate(-FIST.x, -FIST.y, -FIST.z);
+    /** The usual arm, only held up a little: something hangs below its fist. Where that fist is. */
+    public static Vector3f raise(boolean right, float attack, float equip) {
+        int side = right ? 1 : -1;
+        size = BEHIND;
+        lean = OUT;
+        reach = 0;
+        fist(side, attack, equip);
+        return AT.set(FIST).add(side * RAISED.x, RAISED.y, RAISED.z);
     }
 
     /** Where the fist and the other end of the arm are in the game's own arm animation. */

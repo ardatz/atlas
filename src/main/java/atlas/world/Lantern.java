@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -24,24 +23,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 
 /**
- * A lantern is not carried on the palm: a hand reaches down from above, closes round the end of a chain, and the lantern
+ * A lantern is not carried on the palm: the usual hand is held up a little and closes round the end of a chain, and the lantern
  * hangs from it. Chain and lantern are two pendulums, one on the other, pushed about by whatever the player does.
  */
 public final class Lantern {
     /** One pixel of the block, in the hand's space. */
-    private static final float PIXEL = 0.0235f;
+    private static final float PIXEL = 0.0215f;
     /** Chain between the fist and the lantern's own bail, in pixels. */
-    private static final int CHAIN = 7;
-    /** Where the fist is: beside the picture's middle, never in front of it. */
-    private static final Vector3f FIST = new Vector3f(0.78f, 0.17f, -0.88f);
-    /** From the fist to the elbow: up, and out over the edge of the picture. */
-    private static final Vector3f DOWN = new Vector3f(0.20f, 0.94f, 0.20f).normalize();
+    private static final int CHAIN = 6;
     private static final float STEP = 1 / 240.0f;
 
     private static final Swing[] SWINGS = {new Swing(), new Swing()};
     private static final BlockModelRenderState MODEL = new BlockModelRenderState();
     private static final BlockDisplayContext SHOWN = BlockDisplayContext.create();
-    private static final Vector3f AT = new Vector3f();
     private static BlockModelResolver models;
 
     /** Angles in radians: x to the right, z away from the eye; first the chain, then the lantern under it. */
@@ -52,27 +46,18 @@ public final class Lantern {
         float sideways, ahead, up, yaw, pitch, yawFlow, pitchFlow;
         float lastYaw, lastPitch, lastAttack;
         long frame = -10;
-        /** Whether it is on its way in or out; the game also lowers a hand after every blow, and that is only a nod here. */
-        boolean moving;
-        float travel = 1;
 
         void still() {
             x = z = vx = vz = lx = lz = lvx = lvz = 0;
         }
 
-        void frame(LocalPlayer player, boolean held, float attack, float equip, int side) {
+        void frame(LocalPlayer player, float attack, int side) {
             long now = Motion.frameId();
             if (now == frame) {
                 return;
             }
             boolean fresh = now - frame > 3;
             frame = now;
-            if (fresh || !held) {
-                moving = true;
-            } else if (equip < 0.02f) {
-                moving = false;
-            }
-            travel = fresh ? 1 : Motion.ease(travel, moving ? 1 : 0.07f, 25);
             float dt = Motion.dt();
             float yaw = player.getYRot();
             float pitch = player.getXRot();
@@ -156,18 +141,6 @@ public final class Lantern {
         return Hands.on() && stack.getItem() instanceof BlockItem item && item.getBlock() instanceof LanternBlock;
     }
 
-    /** Puts the fist in place for this frame: everything after is measured from there. */
-    public static Vector3f fist(boolean right, float attack, float equip) {
-        int side = right ? 1 : -1;
-        float push = (float) Math.sin(Math.sqrt(attack) * Math.PI);
-        float gone = equip * equip * (3 - 2 * equip) * SWINGS[right ? 0 : 1].travel;
-        return AT.set(side * (FIST.x - 0.16f * push + 0.22f * gone), FIST.y - 0.10f * push + 0.95f * gone, FIST.z - 0.16f * push);
-    }
-
-    public static Vector3f way(boolean right, Vector3f into) {
-        return into.set(right ? DOWN.x : -DOWN.x, DOWN.y, DOWN.z);
-    }
-
     /** Draws chain and lantern below the fist. The pose is the one the arm lives in. */
     public static void hang(PoseStack pose, SubmitNodeCollector out, ItemStack stack, boolean right, float attack, float equip, int light) {
         Minecraft mc = Minecraft.getInstance();
@@ -178,8 +151,7 @@ public final class Lantern {
         Block block = ((BlockItem) stack.getItem()).getBlock();
         int side = right ? 1 : -1;
         Swing swing = SWINGS[right ? 0 : 1];
-        boolean main = right == (player.getMainArm() == HumanoidArm.RIGHT);
-        swing.frame(player, (main ? player.getMainHandItem() : player.getOffhandItem()).is(stack.getItem()), attack, equip, side);
+        swing.frame(player, attack, side);
         float size = Motion.level() == 2 ? 0.6f : 1;
         float x = bound(swing.x * size);
         float z = bound(swing.z * size);
@@ -189,8 +161,8 @@ public final class Lantern {
         float tilt = Motion.reduced() ? 0 : (float) Math.toRadians(player.getXRot()) * 0.30f;
 
         pose.pushPose();
-        Vector3f at = fist(right, attack, equip);
-        pose.translate(at.x, at.y, at.z);
+        Vector3f at = Hands.raise(right, attack, equip);
+        pose.translate(at.x - side * 0.05f, at.y, at.z - 0.05f); // where the fingers would be
         pose.last().pose().rotateX(tilt + z).rotateZ(x);
         pose.last().normal().rotateX(tilt + z).rotateZ(x);
         pose.last().pose().rotateY(side * 0.45f);
