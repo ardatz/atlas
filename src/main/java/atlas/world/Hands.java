@@ -43,7 +43,7 @@ public final class Hands {
         boolean tool;
         /** Keeps the slope the game gives it. */
         boolean level;
-        float lean = 0.12f;
+        float lean = 0.03f;
         float x = 0.735f;
     }
 
@@ -69,7 +69,7 @@ public final class Hands {
     private static final Vector3f A = new Vector3f();
     private static final Vector3f N = new Vector3f();
     private static final Vector3f F = new Vector3f();
-    private static float lower;
+    private static final Vector3f EYE = new Vector3f();
 
     private Hands() {
     }
@@ -83,7 +83,6 @@ public final class Hands {
         BASE.set(pose.last().pose());
         BASE_POSE.set(pose.last());
         BASE.invert(INV);
-        lower = equip;
     }
 
     // ---- where things are held ---------------------------------------------------------------------------------------
@@ -165,7 +164,7 @@ public final class Hands {
         if (slant) {
             float at = low / 2 + 2.6f / 16;
             g.at.set(at, at, 0.5f);
-            g.lean = 0.42f;
+            g.lean = 0.14f;
             g.tool = true;
             g.axis.set(1, 1, 0).normalize();
         } else {
@@ -222,8 +221,8 @@ public final class Hands {
         if (g.under && !board) {
             // under the near corner, thumb up its side
             M.transformDirection(0, 1, 0, N).normalize();
-            O.add(side * 0.09f, -0.02f, 0.10f);
-            elbow(side, O);
+            O.add(side * 0.02f, -0.03f, 0.06f);
+            elbow(O);
             X.set(F).negate();
             X.sub(new Vector3f(N).mul(N.dot(X))).normalize();
             cross(right, X, N, A);
@@ -233,7 +232,7 @@ public final class Hands {
         if (!board) {
             O.z += g.tool ? 0.06f : 0.02f;
         }
-        elbow(side, O);
+        elbow(O);
         X.set(F).negate();
         X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
         cross(right, A, X, N);
@@ -246,11 +245,13 @@ public final class Hands {
             M.transformPosition(sx / 16, sy / 16, 0.5f, O);
             M.transformDirection(1, 1, 0, A).normalize();
             O.z = Math.min(O.z, -0.40f);
-            F.set(side * 0.35f, -1, 0.12f).normalize();
+            elbow(O);
             X.set(F).negate();
             X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
             cross(!right, A, X, N);
+            size = 0.62f; // nearer the eye than the other hand: kept the same size on screen
             draw(!right, out, light, who);
+            size = 1;
         }
     }
 
@@ -281,7 +282,9 @@ public final class Hands {
         if (!g.under && !g.level) {
             // tools lean in over the picture instead of out of it; measured at rest, so that swings keep their arc
             POSE.pose().transformDirection(g.axis, A);
-            roll = ((float) Math.atan2(A.x, A.y) + side * g.lean) * (1 - away);
+            float flat = Math.max(0.01f, (float) Math.sqrt(A.x * A.x + A.y * A.y));
+            float upright = (float) Math.asin(Math.clamp(A.z * tx / PLACE.z / flat, -0.9f, 0.9f)); // looks upright from the eye
+            roll = ((float) Math.atan2(A.x, A.y) + side * g.lean - upright) * (1 - away);
         }
         // in the space both hands share: shrink about the grip, then slide
         REST.identity().translate(OFF).translate(O).rotateZ(roll).scale(small).translate(-O.x, -O.y, -O.z);
@@ -325,10 +328,10 @@ public final class Hands {
         float punch = (float) Math.sin(s * Math.PI);
         float idle = Motion.idle();
         float t = Motion.time();
-        O.set(side * (0.52f - punch * 0.34f), -0.50f - equip * 0.6f + 0.20f * (float) Math.sin(s * Math.PI * 2) + punch * 0.12f
-                + 0.006f * idle * (float) Math.sin(t * 1.7f), -0.80f - 0.32f * (float) Math.sin(swing * Math.PI));
-        A.set(-side * (0.50f - punch * 0.3f), 0.80f, -0.32f).normalize();
-        elbow(side, O);
+        O.set(side * (0.70f - punch * 0.42f), -0.375f - equip * 0.6f + 0.16f * (float) Math.sin(s * Math.PI * 2) + punch * 0.10f
+                + 0.006f * idle * (float) Math.sin(t * 1.7f), PLACE.z - 0.30f * (float) Math.sin(swing * Math.PI));
+        A.set(0, 0, -1);
+        elbow(O);
         X.set(F).negate();
         X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
         cross(right, A, X, N);
@@ -345,15 +348,18 @@ public final class Hands {
         M.transformPosition(64 + side * 60, 118, 0, O);
         M.transformDirection(0, -1, 0, A).normalize();
         A.add(-side * 0.35f, 0, 0).normalize();
-        elbow(side, O);
+        elbow(O);
         X.set(F).negate();
         X.sub(new Vector3f(A).mul(A.dot(X))).normalize();
         cross(right, A, X, N);
         draw(right, out, light, who);
     }
 
-    private static void elbow(float side, Vector3f from) {
-        F.set(side * 0.98f, -1.25f - lower * 0.5f, -0.58f).sub(from).normalize();
+    /** The arm comes straight up from the bottom: it lies in the upright plane through the eye, so perspective cannot slant it either. */
+    private static void elbow(Vector3f from) {
+        float near = 0.34f;
+        INV.getTranslation(EYE);
+        F.set(near * (from.x - EYE.x) / Math.min(-0.2f, from.z - EYE.z), -1, near).normalize();
     }
 
     private static void cross(boolean right, Vector3f a, Vector3f b, Vector3f to) {
@@ -426,8 +432,12 @@ public final class Hands {
         float half = slim ? 1.5f : 2.0f;
         E2.set(O).fma(-2.0f * PX * size, F);
         P.set(E2).fma(12 * PX * size, F);
-        T.set(A).fma(-F.dot(A), F).normalize();
+        T.set(rightNow ? -1 : 1, 0, 0).fma(rightNow ? F.x : -F.x, F).normalize(); // square to the picture, thumb inwards
         limb(P, E2, T, half, 2, half, 2, 20, 32, 1, 1);
+        // more arm below, seen only when a swing lifts the hand
+        E2.set(P);
+        P.fma(12 * PX * size, F);
+        limb(P, E2, T, half, 2, half, 2, 20, 21, 1, 1);
     }
 
     private static void world(Vector3f h, Vector3f to) {

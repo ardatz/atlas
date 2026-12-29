@@ -12,6 +12,6 @@ tasks.withType(JavaCompile).configureEach { options.release = 25; options.encodi
 jar { from('LICENSE') }
 processResources {
     if (project.hasProperty('dev')) {
-        filesMatching('atlas.mixins.json') { filter { it.replace('"GuiMixin"', '"GuiMixin", "DevMixin"') } }
+        filesMatching('atlas.mixins.json') { filter { it.replace('"GuiMixin"', '"GuiMixin", "DevMixin", "DevFovMixin"') } }
     }
 }
