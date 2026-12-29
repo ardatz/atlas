@@ -35,12 +35,12 @@ public final class Motion {
         return frame;
     }
 
-    /** Seconds; wraps after an hour so that sines stay exact. */
+    /** Seconds since the game started. Never runs backwards: moments are remembered by it and compared with it hours later. */
     public static float time() {
-        return (float) (time % 3600.0);
+        return (float) time;
     }
 
-    /** The clock of everything that moves by itself. Stands still when animations are off. */
+    /** The clock of everything that moves by itself; wraps after an hour so that sines stay exact. Stands still when animations are off. */
     public static float wave() {
         return (float) (wave % 3600.0);
     }
