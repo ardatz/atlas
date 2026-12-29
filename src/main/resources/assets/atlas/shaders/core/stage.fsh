@@ -73,8 +73,8 @@ void main() {
                 (vnoise(cell * 0.8 - t * 0.4 + 40.0) - 0.5) * 0.34 + (vnoise(cell * 2.7 + t * 0.8) - 0.5) * 0.16));
         vec3 bounce = reflect(dir, wave);
         bounce.y = abs(bounce.y);
-        float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(-dir, wave), 0.0), 4.0);
-        vec3 deep = albedo * (SkyTop.rgb * 0.55 + SunColor.rgb * 0.22 * shade) * open;
+        float fresnel = min(0.03 + 0.85 * pow(1.0 - max(dot(-dir, wave), 0.0), 5.0), 0.5);
+        vec3 deep = albedo * (SkyTop.rgb * 0.95 + SunColor.rgb * 0.30 * shade) * open;
         float glint = pow(max(dot(bounce, SunDir.xyz), 0.0), 260.0) * 26.0 * shade;
         color = mix(deep, skyColor(bounce) * (0.35 + 0.65 * open), fresnel) + SunColor.rgb * glint;
         color += albedo * (warm + torch);

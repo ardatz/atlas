@@ -203,11 +203,21 @@ public final class Packs {
         return end;
     }
 
-    private static void well(Mesh m, float x, float y, float size, float lit, boolean gold) {
-        m.rect(x - 1, y - 1, x + size + 1, y + size + 1, 0xB0050609);
-        m.gradient(x, y, x + size, y + size, 0xE00C0E14, Slab.mix(0xE01D212B, 0xE04A3820, lit));
-        m.gradient(x, y, x + size, y + 3, 0x80000000, 0);
-        m.rect(x, y + size, x + size, y + size + 0.8f, Slab.mix(gold ? 0xC0C9963A : 0x38FFFFFF, Paints.WARM, lit));
+    /** One box: a clear stone frame, a light floor that dark things stand out against, and a warm rim under the pointer. */
+    static void well(Mesh m, float x, float y, float size, float lit, boolean gold) {
+        float x1 = x + size;
+        float y1 = y + size;
+        m.rect(x - 1, y - 1, x1 + 1, y1 + 1, 0xFF06070B);
+        int top = Slab.mix(gold ? 0xFF8A6E34 : 0xFF3A4150, Paints.WARM, lit);
+        int low = Slab.mix(gold ? 0xFFE2B75A : 0xFFA3AFC4, 0xFFFFE9B8, lit);
+        m.rect(x - 0.34f, y - 0.34f, x1 + 0.34f, y1 + 0.34f, top);
+        m.rect(x - 0.34f, y1 - 0.67f, x1 + 0.34f, y1 + 0.34f, low);
+        m.rect(x1 - 0.67f, y - 0.34f, x1 + 0.34f, y1 + 0.34f, low);
+        m.gradient(x + 0.67f, y + 0.67f, x1 - 0.67f, y1 - 0.67f, Slab.mix(0xFF49526A, 0xFF8A6A38, lit), Slab.mix(0xFF717E98, 0xFFD09A48, lit));
+        m.gradient(x + 0.67f, y + 0.67f, x1 - 0.67f, y + 3, 0x58000000, 0);
+        if (lit > 0.02f) {
+            m.glow(x + size * 0.5f, y + size * 0.5f, size * 0.95f, Slab.alpha(0xFFFFC65A, 0.45f * lit));
+        }
     }
 
     private static void recess(Mesh m, float x, float y, float w, float h) {

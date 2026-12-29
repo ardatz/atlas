@@ -207,6 +207,15 @@ public final class Servers extends Reel<Servers.Gate> {
     private final float[] at = new float[3];
 
     @Override
+    protected void world(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        super.world(g, mouseX, mouseY);
+        if (shown.isEmpty()) { // an unlit frame waits for its first server
+            centre(0, at);
+            Sets.portal(at[0], 34.0f, at[2], 0.12f * (float) Math.sin(Motion.time() * 0.3f) * Motion.idle(), 1.34f, 0.08f, 0.3f, 1.0f, 0.8f, 1.0f, Motion.outCubic(in(0.1f, 0.8f)));
+        }
+    }
+
+    @Override
     protected void place(Gate s, float o, float hover, float in) {
         s.hover = Motion.ease(s.hover, hover, 9);
         s.open = Motion.ease(s.open, s.state == 1 ? 1 : 0, 4);

@@ -100,7 +100,7 @@ public final class AtlasCompass {
             }
         }
         while (PLACES.consumeClick()) {
-            mc.gui.setScreen(new AtlasSettings(null));
+            mc.gui.setScreen(new Places(null));
         }
         while (LOCK.consumeClick()) {
             toggleLock(player, dimension);

@@ -54,6 +54,8 @@ public final class Worlds extends Reel<Worlds.Isle> {
     }
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy  HH:mm");
+    /** Offset from the middle and size. */
+    private static final float[][] FAR = {{-34, 9, -46, 0.62f}, {30, 12, -58, 0.7f}, {-15, 17, -80, 0.6f}, {52, -3, -52, 0.8f}, {-58, -5, -62, 0.9f}};
     private CompletableFuture<List<LevelSummary>> pending;
     private String error;
     private boolean leaving;
@@ -192,6 +194,19 @@ public final class Worlds extends Reel<Worlds.Isle> {
     @Override
     protected void world(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         Sets.clouds(88, 172, 80);
+        // other islands far away, so that the sky is a place and not a backdrop
+        for (int i = 0; i < FAR.length; i++) {
+            float[] f = FAR[i];
+            Prop p = Sets.island("far" + i, false);
+            if (p != null && p.ready()) {
+                float t = Motion.time();
+                p.build = Motion.outCubic(in(0.2f + i * 0.12f, 1.1f));
+                p.matrix.translation(88 + f[0], 172 + f[1] + (float) Math.sin(t * 0.5f + i * 2) * 0.6f * Motion.idle(), 88 + f[2])
+                        .rotateY(i * 1.3f + t * 0.03f * Motion.idle()).scale(f[3]);
+                p.tint.set(1, 1, 1, 0);
+                Stage.add(p);
+            }
+        }
         super.world(g, mouseX, mouseY);
     }
 
@@ -214,7 +229,7 @@ public final class Worlds extends Reel<Worlds.Isle> {
             }
         }
         if (w.icon != null) {
-            float half = Type.heavyWidth(Type.fitHeavy(w.name, width * 0.7f, 2.1f), 2.1f) * 0.5f;
+            float half = Math.max(Type.heavyWidth(Type.fitHeavy(w.name, width * 0.7f, 2.1f), 2.1f), Type.width(w.facts, 1)) * 0.5f;
             int x = (int) (cx - half - 46);
             int top = (int) (y - 27);
             Slab.draw(g, Mats.OAK, x - 2, top - 2, 40, 40, 14, 0.8f, in, in);

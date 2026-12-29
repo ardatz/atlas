@@ -102,7 +102,7 @@ public final class AtlasSettings extends Room {
             Feel f = Paints.feel(this);
             float lit = Motion.clamp01(f.value.value);
             Paints.button(g, f, getX(), getY(), width, height, true, 1);
-            Paints.lamp(g, f, getX() + 15, getY() + height * 0.5f, 11, set.on(), f.content());
+            Paints.lamp(g, f, getX() + 15, getY() + height * 0.5f, 11, set.on() || set == Atlas.Set.QUALITY || set == Atlas.Set.MOTION, f.content());
             String v = value();
             float right = v.isEmpty() ? 6 : Type.width(v, 1) + 12;
             Type.draw(g, Type.fit(name, width - 32 - right, 1), getX() + 30, getY() + height * 0.5f - 4, 1.0f,

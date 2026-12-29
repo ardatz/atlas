@@ -201,8 +201,16 @@ public final class Forge extends Room {
                 Slab.cube(g, top, side, cx, c - r * 9, 27 * pop, 0.62f + turn, 0.5f, 0.85f + r * 0.35f, 1);
             }
             int color = Slab.mix(Paints.TEXT, 0xFFFFE2A8, Motion.clamp01(r));
-            float s = 1.0f + Math.max(0, r) * 0.18f;
-            Type.heavy(g, name, cx, y + (1 - in) * 8, s, Slab.alpha(color, in), 0.5f);
+            // the name is a plate fixed to the front of the piston, never wider than its own column
+            boolean hall = minecraft.level == null;
+            float unit = (height - 12) / 3.8f;
+            float most = Math.min(112, (Pad.this.n < 5 ? 0.92f : 1.0f) * (hall ? unit * (n < 5 ? 6.0f : 4.9f) : (Forge.this.width - 40) / 5f - 4)) - 10;
+            float s = Math.min(1.0f, most / Math.max(1, Type.heavyWidth(name, 1))) * (1 + Math.max(0, r) * 0.06f);
+            float w = Type.heavyWidth(name, s) + 10;
+            float ty = hall ? getY() + unit * 2.55f : y - 3;
+            ty += (1 - in) * 8;
+            Slab.draw(g, r > 0.5f ? Mats.COPPER : Mats.PANEL, cx - w * 0.5f, ty, w, 13, 7, 0.55f + Math.max(0, r) * 0.3f, in, 1);
+            Type.heavy(g, name, cx, ty + 6.5f - 3.6f * s, s, Slab.alpha(color, in), 0.5f);
             handleCursor(g);
         }
 

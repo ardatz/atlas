@@ -54,4 +54,21 @@ public class SpritesMixin {
     private void atlas$tipEnd(Font font, List<ClientTooltipComponent> lines, int x, int y, ClientTooltipPositioner positioner, Identifier style, boolean space, CallbackInfo ci) {
         ((GuiGraphicsExtractor) (Object) this).pose().popMatrix();
     }
+
+    /** Numbers small enough to leave the item itself in view. */
+    @Inject(method = "itemCount", at = @At("HEAD"))
+    private void atlas$small(Font font, net.minecraft.world.item.ItemStack stack, int x, int y, String text, CallbackInfo ci) {
+        var pose = ((GuiGraphicsExtractor) (Object) this).pose();
+        pose.pushMatrix();
+        if (!atlas.Atlas.off()) {
+            pose.translate(x + 17.3f, y + 17.5f);
+            pose.scale(0.76f, 0.76f);
+            pose.translate(-x - 17, -y - 17);
+        }
+    }
+
+    @Inject(method = "itemCount", at = @At("RETURN"))
+    private void atlas$smallEnd(CallbackInfo ci) {
+        ((GuiGraphicsExtractor) (Object) this).pose().popMatrix();
+    }
 }

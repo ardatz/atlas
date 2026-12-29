@@ -160,8 +160,11 @@ public final class Play {
             m.draw(g);
         }
         Mesh i = Mesh.ink();
-        i.rect(x + 1.3f, y + 1.3f, x + w - 1.3f, y + h - 1.3f, Slab.alpha(0xFF080A10, 0.50f));
-        i.rect(x, y, x + w, y + 0.67f, 0x60FFFFFF);
+        i.rect(x, y, x + w, y + h, 0xFF06070B);
+        i.rect(x + 0.67f, y + 0.67f, x + w - 0.67f, y + h - 0.67f, 0xFFA3AFC4);
+        i.rect(x + 0.67f, y + 0.67f, x + w - 1.33f, y + h - 1.33f, 0xFF3A4150);
+        i.gradient(x + 1.33f, y + 1.33f, x + w - 1.33f, y + h - 1.33f, 0xFF49526A, 0xFF717E98);
+        i.gradient(x + 1.33f, y + 1.33f, x + w - 1.33f, y + 4, 0x50000000, 0);
         if (v > 0.02f) {
             i.gradient(x, y + h * 0.3f, x + w, y + h, 0, Slab.alpha(Paints.WARM, 0.35f * v));
             i.rect(x, y + h - 1.4f, x + w, y + h, Slab.alpha(Paints.WARM, Motion.clamp01(v)));

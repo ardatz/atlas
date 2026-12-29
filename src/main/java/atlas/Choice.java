@@ -98,13 +98,14 @@ public class Choice extends AbstractButton {
             Paints.button(g, f, x, y, width, height, active, 1.0f);
             float cube = height * 0.42f;
             float lead = top == null ? 0 : cube + 8;
-            String s = Type.fitHeavy(word, width - lead - 10, textScale);
-            float w = Type.heavyWidth(s, textScale) + lead;
+            float scale = Math.clamp((width - lead - 10) / Math.max(1, Type.heavyWidth(word, 1)), textScale * 0.68f, textScale);
+            String s = Type.fitHeavy(word, width - lead - 8, scale);
+            float w = Type.heavyWidth(s, scale) + lead;
             float tx = x + (width - w) * 0.5f;
             if (top != null) {
                 Slab.cube(g, top, side, tx + cube * 0.6f, y + height * 0.5f, cube, rest + turn, 0.5f, active ? 0.9f + hover * 0.4f : 0.4f, in);
             }
-            Type.heavy(g, s, tx + lead, y + height * 0.5f - 3.7f * textScale, textScale,
+            Type.heavy(g, s, tx + lead, y + height * 0.5f - 3.7f * scale, scale,
                     Slab.alpha(active ? Slab.mix(Paints.TEXT, 0xFFFFE2A8, Motion.clamp01(hover)) : 0xFF80838E, in));
         }
         handleCursor(g);
