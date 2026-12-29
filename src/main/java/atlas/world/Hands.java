@@ -76,9 +76,9 @@ public final class Hands {
     /** The arm behind a shield is further from the eye in the same picture: slimmer, so that it does not hide what it holds. */
     private static final float BEHIND = 0.70f;
     /** How far from its usual place the fist that holds a lantern's chain is. */
-    private static final Vector3f RAISED = new Vector3f(0.30f, 0.40f, -0.14f);
-    /** How much that arm comes towards the eye for its height: upright, its fist a little ahead. */
-    private static final float AHEAD = 0.20f;
+    private static final Vector3f RAISED = new Vector3f(0.49f, 0.38f, -0.22f);
+    /** How much that arm drops on its way back to the eye: it reaches forward, so that little of it is seen. */
+    private static final float DROP = 0.30f;
     private static boolean straight;
     private static final Vector3f ACROSS = new Vector3f();
     private static final Matrix3f FROM = new Matrix3f();
@@ -210,7 +210,7 @@ public final class Hands {
     public static void arm(PoseStack pose, boolean right, float attack, float equip) {
         int side = right ? 1 : -1;
         if (straight) {
-            upright(side);
+            forward(side);
         }
         fist(side, attack, equip);
         ELBOW.sub(FIST);
@@ -239,15 +239,14 @@ public final class Hands {
         pose.translate(-FIST.x, -FIST.y, -FIST.z);
     }
 
-    /** The turn that stands the resting arm up straight as seen, its faces square to the eye. */
-    private static void upright(int side) {
+    /** The turn that lays the resting arm straight ahead, level across: no lean to either side. */
+    private static void forward(int side) {
         fist(side, 0, 0);
         ELBOW.sub(FIST).normalize();
         ARM.transformDirection(1, 0, 0, ACROSS).normalize();
         FROM.setColumn(0, ACROSS).setColumn(1, ELBOW).setColumn(2, ACROSS.cross(ELBOW, WAY));
-        // things that come nearer drift outwards in the picture: as much as makes up for it
-        WAY.set(-(FIST.x + side * RAISED.x) / -(FIST.z + RAISED.z) * AHEAD, -1, AHEAD).normalize();
-        ACROSS.set(1, 0, 0).sub(BLADE.set(WAY).mul(WAY.x)).normalize();
+        WAY.set(0, -DROP, 1).normalize();
+        ACROSS.set(1, 0, 0);
         TO.setColumn(0, ACROSS).setColumn(1, WAY).setColumn(2, ACROSS.cross(WAY, BLADE));
         TURN.setFromNormalized(TO.mul(FROM.transpose()));
     }
@@ -263,11 +262,11 @@ public final class Hands {
     /** The usual arm, only held up a little: something hangs below its fist. Where that fist is. */
     public static Vector3f raise(boolean right, float attack, float equip) {
         int side = right ? 1 : -1;
-        size = 1;
+        size = BEHIND;
         straight = true;
         reach = 0;
         fist(side, 0, equip);
-        // a blow only pushes it forward: it stays upright
+        // a blow only pushes it forward: it stays level
         float push = (float) Math.sin(Math.sqrt(attack) * Math.PI);
         return AT.set(FIST).add(side * (RAISED.x - 0.12f * push), RAISED.y - 0.08f * push, RAISED.z - 0.22f * push);
     }

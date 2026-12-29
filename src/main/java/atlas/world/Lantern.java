@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -29,14 +28,11 @@ import org.joml.Vector3f;
  */
 public final class Lantern {
     /** One pixel of the block, in the hand's space. */
-    private static final float PIXEL = 0.0215f;
+    private static final float PIXEL = 0.0265f;
     /** Chain between the fist and the lantern's own bail, in pixels. */
     private static final int CHAIN = 5;
-    /** Where that chain hangs, beside the fist and a little nearer, and how much more of it leads into the fist. */
-    private static final float OUT = 0.225f;
-    private static final float NEAR = 0.04f;
-    private static final int HELD = 6;
-    private static final Quaternionf SLOPE = new Quaternionf();
+    /** Where the chain leaves the fist, against the middle of it. */
+    private static final float UNDER = -0.07f;
     private static final float STEP = 1 / 240.0f;
 
     private static final Swing[] SWINGS = {new Swing(), new Swing()};
@@ -159,9 +155,9 @@ public final class Lantern {
         Swing swing = SWINGS[right ? 0 : 1];
         swing.frame(player, attack, side);
         float size = Motion.level() == 2 ? 0.6f : 1;
-        float x = beside(swing.x * size, side);
+        float x = bound(swing.x * size);
         float z = bound(swing.z * size);
-        float lx = beside(swing.lx * size, side);
+        float lx = bound(swing.lx * size);
         float lz = bound(swing.lz * size);
         // looking down it hangs a little away from you, looking up a little towards you
         float tilt = Motion.reduced() ? 0 : (float) Math.toRadians(player.getXRot()) * 0.30f;
@@ -171,17 +167,7 @@ public final class Lantern {
         pose.translate(at.x, at.y, at.z);
         BlockState links = chain(block);
         TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(links).sprite();
-        // out of the fist on the thumb's side, a few links that slope down to where the rest hangs clear of the arm
-        pose.pushPose();
-        pose.translate(-side * OUT, 0, NEAR);
-        pose.last().rotate(SLOPE.rotationZ(-side * 1.05f));
-        for (int i = 1; i <= HELD; i++) {
-            int row = 16 - i;
-            pose.translate(0, PIXEL, 0);
-            links(pose, out, sprite, row, light);
-        }
-        pose.popPose();
-        pose.translate(-side * OUT, 0, NEAR);
+        pose.translate(0, UNDER, -0.02f); // out of the closed fist, straight down
         pose.last().pose().rotateX(tilt + z).rotateZ(x);
         pose.last().normal().rotateX(tilt + z).rotateZ(x);
         pose.last().pose().rotateY(side * 0.45f);
@@ -208,11 +194,6 @@ public final class Lantern {
         pose.translate(-0.5f, -1, -0.5f);
         MODEL.submit(pose, out, light, OverlayTexture.NO_OVERLAY, 0);
         pose.popPose();
-    }
-
-    /** The arm is on one side of it: that way it goes only until they touch. */
-    private static float beside(float angle, int side) {
-        return angle * side > 0 ? 0.12f * (float) Math.tanh(angle / 0.12f) : bound(angle);
     }
 
     private static float bound(float angle) {
