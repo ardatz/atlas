@@ -32,6 +32,12 @@ public final class Atlas {
         SIDEBAR("hud.sidebar", 1, 2),
         DURABILITY("hud.durability", 1, 2),
         MOUSE("mouse", 1, 2),
+        /** F5 flies the camera instead of cutting. */
+        FLIGHT("world.flight", 1, 2),
+        /** Arms with elbows, wrists and fingers. */
+        HANDS("world.hands", 1, 2),
+        /** The view leans into strafing and gives way on landing. */
+        LEAN("world.lean", 1, 2),
         /** The whole mod steps aside, as if it were not installed. */
         VANILLA("vanilla", 0, 2);
 

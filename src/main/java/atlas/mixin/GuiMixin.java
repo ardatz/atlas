@@ -39,6 +39,17 @@ public abstract class GuiMixin {
         return out;
     }
 
+    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;applyCursor(Lcom/mojang/blaze3d/platform/Window;)V"))
+    private void atlas$last(DeltaTracker delta, boolean level, boolean loaded, CallbackInfo ci, @com.llamalad7.mixinextras.sugar.Local net.minecraft.client.gui.GuiGraphicsExtractor g) {
+        if (!Atlas.off()) {
+            g.nextStratum();
+            atlas.Shards.draw(g);
+            if (this.screen == null) {
+                Debris.draw(g);
+            }
+        }
+    }
+
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void atlas$frame(DeltaTracker delta, boolean level, boolean loaded, CallbackInfo ci) {
         Motion.frame();

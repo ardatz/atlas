@@ -31,6 +31,7 @@ public final class Mesh implements GuiElementRenderState {
     private int[] data = new int[VERTEX * 4 * 32];
     private int size;
     private boolean textured;
+    private TextureSetup own;
     private final Matrix3x2f pose = new Matrix3x2f();
     private ScreenRectangle scissor;
     private ScreenRectangle bounds;
@@ -56,6 +57,7 @@ public final class Mesh implements GuiElementRenderState {
         Mesh m = pool.get(n);
         m.size = 0;
         m.textured = textured;
+        m.own = null;
         m.minX = m.minY = Float.MAX_VALUE;
         m.maxX = m.maxY = -Float.MAX_VALUE;
         return m;
@@ -69,6 +71,13 @@ public final class Mesh implements GuiElementRenderState {
     /** Quads cut from the game's own block textures. */
     public static Mesh stone() {
         return take(true);
+    }
+
+    /** Quads of any other picture. */
+    public static Mesh picture(TextureSetup texture) {
+        Mesh m = take(true);
+        m.own = texture;
+        return m;
     }
 
     public boolean isEmpty() {
@@ -184,7 +193,7 @@ public final class Mesh implements GuiElementRenderState {
     }
 
     public void draw(GuiGraphicsExtractor g) {
-        if (size == 0 || textured && blockTexture() == null) {
+        if (size == 0 || textured && own == null && blockTexture() == null) {
             return;
         }
         pose.set(g.pose());
@@ -218,7 +227,7 @@ public final class Mesh implements GuiElementRenderState {
 
     @Override
     public TextureSetup textureSetup() {
-        return textured ? blocks : TextureSetup.noTexture();
+        return own != null ? own : textured ? blocks : TextureSetup.noTexture();
     }
 
     @Override

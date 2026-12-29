@@ -451,12 +451,58 @@ public final class Stage {
 
     // ---- without the world -------------------------------------------------------------------------------------------
 
+    /** The last picture of the menu world, cut into blocks; {@code t} from whole to gone. */
+    public static void shards(GuiGraphicsExtractor g, float t) {
+        GpuTextureView view = PAINT.picture();
+        if (view == null) {
+            return;
+        }
+        float w = g.guiWidth();
+        float h = g.guiHeight();
+        atlas.Mesh m = atlas.Mesh.picture(TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)));
+        int cols = 20;
+        int rows = Math.max(6, Math.round(cols * h / w));
+        float sw = w / cols;
+        float sh = h / rows;
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                float dx = (c + 0.5f) / cols - 0.5f;
+                float dy = (r + 0.5f) / rows - 0.5f;
+                float late = (float) Math.sqrt(dx * dx + dy * dy) * 0.75f + Motion.hash(r * 57 + c) * 0.16f;
+                float k = Motion.clamp01((t - late * 0.75f) / 0.42f);
+                if (k >= 1) {
+                    continue;
+                }
+                float e = k * k;
+                float size = 1 - e;
+                float turn = e * (Motion.hash(c * 91 + r) - 0.5f) * 3.0f;
+                float cx = (c + 0.5f) * sw + dx * e * w * 0.22f;
+                float cy = (r + 0.5f) * sh + e * h * 0.30f + dy * e * h * 0.1f;
+                float co = (float) Math.cos(turn) * size;
+                float si = (float) Math.sin(turn) * size;
+                float hx = sw * 0.5f + 0.15f;
+                float hy = sh * 0.5f + 0.15f;
+                float u0 = c / (float) cols;
+                float u1 = (c + 1) / (float) cols;
+                float v0 = 1 - r / (float) rows;
+                float v1 = 1 - (r + 1) / (float) rows;
+                int shade = (int) (255 * (1 - e * 0.5f));
+                int argb = 0xFF000000 | shade << 16 | shade << 8 | shade;
+                m.vertex(cx - hx * co + hy * si, cy - hx * si - hy * co, u0, v0, argb);
+                m.vertex(cx - hx * co - hy * si, cy - hx * si + hy * co, u0, v1, argb);
+                m.vertex(cx + hx * co - hy * si, cy + hx * si + hy * co, u1, v1, argb);
+                m.vertex(cx + hx * co + hy * si, cy + hx * si - hy * co, u1, v0, argb);
+            }
+        }
+        m.draw(g);
+    }
+
     public static void sky(GuiGraphicsExtractor g, int width, int height) {
         sky(g, width, height, 1.0f);
     }
 
     /** What stands in for the world before it exists or where the graphics driver cannot draw it. */
-    private static void sky(GuiGraphicsExtractor g, int width, int height, float a) {
+    public static void sky(GuiGraphicsExtractor g, int width, int height, float a) {
         atlas.Mesh m = atlas.Mesh.ink();
         int alpha = (int) (a * 255) << 24;
         m.gradient(0, 0, width, height * 0.62f, alpha | 0x10182A, alpha | 0x35405C);

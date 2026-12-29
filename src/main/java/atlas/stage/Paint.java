@@ -125,6 +125,10 @@ final class Paint {
         return result.view;
     }
 
+    GpuTextureView picture() {
+        return result == null ? null : result.view;
+    }
+
     private void closeScene() {
         if (scene != null) {
             scene.close();

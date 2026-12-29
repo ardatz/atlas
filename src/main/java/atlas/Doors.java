@@ -3,24 +3,64 @@ package atlas;
 import atlas.mixin.JoinMultiplayerScreenAccessor;
 import atlas.mixin.SelectWorldScreenAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 
 /** Which screen really opens when the game asks for one of its own. */
 public final class Doors {
+    private static boolean open;
+
     private Doors() {
     }
 
+    /** Opens one of the game's own screens as it is. */
+    public static void original(Screen s) {
+        open = true;
+        try {
+            Minecraft.getInstance().gui.setScreen(s);
+        } finally {
+            open = false;
+        }
+    }
+
     public static Screen open(Screen next, Screen now, boolean outside) {
+        if (open) {
+            return next;
+        }
         try {
             if (next == null) {
-                return outside ? new Title() : null;
+                if (outside) {
+                    Voyage.forget();
+                    return new Title();
+                }
+                if (now instanceof LevelLoadingScreen) {
+                    Shards.go();
+                    Voyage.forget();
+                }
+                return null;
             }
             Class<?> c = next.getClass();
             if (c == TitleScreen.class) {
+                Voyage.forget();
                 return new Title();
+            }
+            if (c == PauseScreen.class && ((PauseScreen) next).showsPauseMenu() && Minecraft.getInstance().level != null) {
+                return new Pause();
+            }
+            if (c == SelectWorldScreen.class) {
+                return new Worlds(((SelectWorldScreenAccessor) next).atlas$getLastScreen());
+            }
+            if (c == JoinMultiplayerScreen.class) {
+                return new Servers(((JoinMultiplayerScreenAccessor) next).atlas$getLastScreen());
+            }
+            if (c == OptionsScreen.class) {
+                return new Forge(((OptionsScreen) next).getLastScreen());
             }
             if (c == VideoSettingsScreen.class) {
                 Screen s = Mods.sodium(now);

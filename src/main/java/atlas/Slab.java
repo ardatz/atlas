@@ -102,6 +102,7 @@ public final class Slab {
         if (alpha > 0.5f && build > 0.5f) {
             Debris.seen(g, mat, x, y, w, h, shade);
         }
+        shade *= 1.55f;
         int tint = alpha(mat.tint, alpha);
         float k = depth / 240.0f;
         float x1 = x + w;
