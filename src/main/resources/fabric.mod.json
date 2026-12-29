@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "atlas",
+  "version": "2.0.0",
+  "name": "Atlas",
+  "icon": "assets/atlas/icon.png",
+  "description": "A new interface for Minecraft: menus are places in a living block world, and everything is built, lit and animated.",
+  "authors": ["ardatz"],
+  "contact": {"homepage": "https://github.com/ardatz/atlas", "sources": "https://github.com/ardatz/atlas"},
+  "environment": "client",
+  "license": "GPL-3.0-only",
+  "accessWidener": "atlas.accesswidener",
+  "mixins": ["atlas.mixins.json"],
+  "depends": {"fabricloader": ">=0.20.0", "minecraft": "~26.3", "fabric-resource-loader-v1": "*", "java": ">=25"},
+  "breaks": {"atlasmenu": "*"}
+}
