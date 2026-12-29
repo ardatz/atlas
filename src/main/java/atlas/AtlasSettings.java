@@ -48,7 +48,9 @@ public final class AtlasSettings extends Room {
             }
             x += w + 10;
         }
-        Choice done = new Choice(width / 2 - 100, height - 34, 200, 24, Choice.Look.PLATE, Mats.EMERALD, Mats.EMERALD,
+        addRenderableWidget(new Choice(width / 2 - 164, height - 34, 160, 24, Choice.Look.PLATE, Mats.CARTOGRAPHY_TOP, Mats.CARTOGRAPHY_TOP,
+                AtlasLang.t("Ekran düzeni"), "", () -> minecraft.gui.setScreen(new HudEditor(this))));
+        Choice done = new Choice(width / 2 + 4, height - 34, 160, 24, Choice.Look.PLATE, Mats.EMERALD, Mats.EMERALD,
                 CommonComponents.GUI_DONE.getString(), "", this::onClose);
         done.textScale = 1.1f;
         addRenderableWidget(done);

@@ -69,7 +69,7 @@ public final class Play {
         }
         last = f;
         // the belt steps back while a screen is open
-        RISE.to(MC.gui.screen() == null || MC.gui.screen().isInGameUi() && !(MC.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) ? 1 : 0);
+        RISE.to(MC.gui.screen() == null || MC.gui.screen() instanceof HudEditor || MC.gui.screen().isInGameUi() && !(MC.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) ? 1 : 0);
         Player p = player();
         int sel = p == null ? 0 : p.getInventory().getSelectedSlot();
         if (sel != slotNow) {
@@ -92,6 +92,15 @@ public final class Play {
         beltTop = g.guiHeight() - 25 + (1 - RISE.value) * 46;
     }
 
+    /** How far the belt and what goes with it have sunk. */
+    private static float sunk() {
+        return (1 - RISE.value) * 46;
+    }
+
+    private static void open(GuiGraphicsExtractor g, Layout.Part p, float x, float y, float w, float h) {
+        Layout.push(g, p, x, y - sunk(), w, h, sunk(), RISE.value);
+    }
+
     /** The highest line the belt and everything on it reaches. */
     public static int above(GuiGraphicsExtractor g) {
         return g.guiHeight() - (narrow(g) ? 62 : 48);
@@ -106,12 +115,18 @@ public final class Play {
     public static void belt(GuiGraphicsExtractor g, DeltaTracker delta) {
         step(g);
         Player p = player();
-        if (p == null || RISE.value < 0.02f) {
+        boolean made = Layout.editing;
+        if (p == null && !made || RISE.value < 0.02f) {
             return;
         }
-        Mesh glow = Mesh.ink();
-        glow.gradient(beltLeft - 60, g.guiHeight() - 46, beltRight + 60, g.guiHeight(), 0, 0x70000000);
-        glow.draw(g);
+        boolean toLeft = p == null || p.getMainArm().getOpposite() == HumanoidArm.LEFT;
+        Layout.Part.BELT.room(toLeft ? 28 : 0, toLeft ? 0 : 28);
+        open(g, Layout.Part.BELT, beltLeft, beltTop - 18, beltRight - beltLeft, 42);
+        if (!Layout.Part.BELT.moved()) {
+            Mesh glow = Mesh.ink();
+            glow.gradient(beltLeft - 60, g.guiHeight() - 46, beltRight + 60, g.guiHeight(), 0, 0x70000000);
+            glow.draw(g);
+        }
         for (int i = 0; i < 9; i++) {
             float v = SLOT[i].value;
             float w = 17 + v * 10;
@@ -123,23 +138,24 @@ public final class Play {
             float v = SLOT[i].value;
             float d = (i - 4) / 4.0f;
             float y = beltTop + d * d * 2.0f - v * 9;
-            item(g, delta, p, p.getInventory().getItem(i), X[i] + 1 + (17 + v * 10) * 0.5f, y + (18 + v * 9) * 0.5f, 1 + v * 0.42f, i + 1);
+            if (p != null) {
+                item(g, delta, p, p.getInventory().getItem(i), X[i] + 1 + (17 + v * 10) * 0.5f, y + (18 + v * 9) * 0.5f, 1 + v * 0.42f, i + 1);
+            }
             if (v > 0.2f) {
                 Type.heavy(g, String.valueOf(i + 1), X[i] + 3, y - 3, 0.8f, Slab.alpha(Paints.WARM, v));
             }
         }
-        ItemStack off = p.getOffhandItem();
-        float o = OFF.to(off.isEmpty() ? 0 : 1);
+        ItemStack off = p == null ? ItemStack.EMPTY : p.getOffhandItem();
+        float o = OFF.to(off.isEmpty() && !made ? 0 : 1);
         if (o > 0.02f) {
-            boolean left = p.getMainArm().getOpposite() == HumanoidArm.LEFT;
-            float x = left ? beltLeft - 28 : beltRight + 9;
+            float x = toLeft ? beltLeft - 28 : beltRight + 9;
             float y = beltTop + 1 + (1 - o) * 30;
             stone(g, x, y, 19, 19, 0);
             if (!off.isEmpty()) {
                 item(g, delta, p, off, x + 9.5f, y + 9.5f, 1, 10);
             }
         }
-        if (MC.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR && MC.player != null) {
+        if (!made && MC.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR && MC.player != null) {
             float s = MC.player.getAttackStrengthScale(0);
             if (s < 1) {
                 Mesh m = Mesh.ink();
@@ -148,6 +164,7 @@ public final class Play {
                 m.draw(g);
             }
         }
+        g.pose().popMatrix();
     }
 
     private static void stone(GuiGraphicsExtractor g, float x, float y, float w, float h, float v) {
@@ -300,6 +317,12 @@ public final class Play {
             before = -1;
         }
 
+        /** How much height so many of them take. */
+        static float height(float max, float gold) {
+            int rows = (Math.min(200, (int) Math.ceil(max / 2) + (int) Math.ceil(gold / 2)) + 9) / 10;
+            return 12 + (rows - 1) * (rows <= 2 ? 10.5f : Math.max(3.2f, 21.0f / (rows - 1)));
+        }
+
         /** Returns the highest line it reached. */
         float draw(GuiGraphicsExtractor g, float x, float y, float w, float value, float max, float gold, int color, boolean fromRight, boolean shiver,
                    int gain) {
@@ -392,7 +415,8 @@ public final class Play {
     public static void vitals(GuiGraphicsExtractor g) {
         step(g);
         Player p = player();
-        if (p == null || RISE.value < 0.02f) {
+        boolean made = Layout.editing;
+        if (p == null && !made || RISE.value < 0.02f) {
             return;
         }
         boolean narrow = narrow(g);
@@ -403,32 +427,46 @@ public final class Play {
         float lx = narrow ? cx - 8 - w : beltLeft - 34 - w;
         float rx = narrow ? cx + 8 : beltRight + 34;
 
-        float health = Math.max(0, p.getHealth());
-        float max = Math.max((float) p.getAttributeValue(Attributes.MAX_HEALTH), Math.max(1, health));
-        float gold = p.getAbsorptionAmount();
-        int color = p.hasEffect(MobEffects.WITHER) ? 0xFF4A3F4E : p.hasEffect(MobEffects.POISON) ? 0xFF8BC43A : p.isFullyFrozen() ? 0xFF7FD6FF : 0xFFF0353F;
+        boolean ill = !made && (p.hasEffect(MobEffects.WITHER) || p.hasEffect(MobEffects.POISON));
+        boolean queasy = !made && p.hasEffect(MobEffects.HUNGER);
+        float health = made ? 15 : Math.max(0, p.getHealth());
+        float max = made ? 20 : Math.max((float) p.getAttributeValue(Attributes.MAX_HEALTH), Math.max(1, health));
+        float gold = made ? 4 : p.getAbsorptionAmount();
+        int color = made ? 0xFFF0353F : p.hasEffect(MobEffects.WITHER) ? 0xFF4A3F4E : p.hasEffect(MobEffects.POISON) ? 0xFF8BC43A : p.isFullyFrozen() ? 0xFF7FD6FF : 0xFFF0353F;
         float low = health <= max * 0.25f ? 0.5f + 0.5f * (float) Math.sin(Motion.time() * 9) : 0;
-        LivingEntity mount = p.getVehicle() instanceof LivingEntity v && v.showVehicleHealth() ? v : null;
-        int food = p.getFoodData().getFoodLevel();
-        FoodProperties held = p.getMainHandItem().get(DataComponents.FOOD);
-        if (held == null) {
+        LivingEntity mount = !made && p.getVehicle() instanceof LivingEntity v && v.showVehicleHealth() ? v : null;
+        boolean ridden = made || mount != null;
+        float mh = made ? 22 : mount == null ? 0 : Math.max(0, mount.getHealth());
+        float mm = made ? 30 : mount == null ? 1 : Math.max(1, mount.getMaxHealth());
+        int food = made ? 16 : p.getFoodData().getFoodLevel();
+        float fed = !Atlas.Set.SATURATION.on() ? 0 : made ? 9 : p.getFoodData().getSaturationLevel();
+        FoodProperties held = made ? null : p.getMainHandItem().get(DataComponents.FOOD);
+        if (held == null && !made) {
             held = p.getOffhandItem().get(DataComponents.FOOD);
         }
-        int meat = p.hasEffect(MobEffects.HUNGER) ? 0xFF7F9A3C : 0xFFC8743A;
+        int meat = queasy ? 0xFF7F9A3C : 0xFFC8743A;
         if (Atlas.Set.ICONS.on()) {
-            boolean ill = p.hasEffect(MobEffects.WITHER) || p.hasEffect(MobEffects.POISON);
+            float tall = Beads.height(max, gold);
+            open(g, Layout.Part.HEALTH, lx - 1, y + 11 - tall, w + 2, tall);
             float left = HEARTS.draw(g, lx, y, w, health, max, gold, color, false, low > 0 || ill, 0);
-            MEALS.sated = Atlas.Set.SATURATION.on() ? p.getFoodData().getSaturationLevel() : 0;
+            g.pose().popMatrix();
+            MEALS.sated = fed;
+            open(g, Layout.Part.HUNGER, rx - 1, y - 1, w + 2, 12);
             float right = MEALS.draw(g, rx, y, w, food, 20, 0, meat, true, food <= 6, held != null ? held.nutrition() : 0);
+            g.pose().popMatrix();
             armour(g, p, lx, left - 2, w);
-            if (mount != null) {
-                right = MOUNTS.draw(g, rx, right - 8, w, Math.max(0, mount.getHealth()), Math.max(1, mount.getMaxHealth()), 0, 0xFFE8604A, true, false, 0);
+            if (ridden) {
+                tall = Beads.height(mm, 0);
+                open(g, Layout.Part.MOUNT, rx - 1, right + 3 - tall, w + 2, tall);
+                right = MOUNTS.draw(g, rx, right - 8, w, mh, mm, 0, 0xFFE8604A, true, false, 0);
+                g.pose().popMatrix();
             } else {
                 MOUNTS.reset();
             }
             air(g, p, rx, right - 1, w);
             return;
         }
+        open(g, Layout.Part.HEALTH, lx - 14, y - 4, w + 16, 16);
         LIFE.draw(g, lx, y, w, h, health / max, health, Slab.mix(color, 0xFFFFFFFF, low * 0.35f), false, 0);
         float ga = GOLD.to(Math.min(1, gold / max));
         if (ga > 0.01f) {
@@ -439,22 +477,9 @@ public final class Play {
         }
         float rate = 1.1f + (1 - health / max) * 2.2f; // the heart hurries when there is less of it
         float beat = (float) Math.pow(Math.max(0, Math.sin(Motion.time() * rate * 3.1f)), 8) * Motion.idle();
-        float after = held != null && food < 20 ? Math.min(20, food + held.nutrition()) / 20.0f : 0;
-        float full = Atlas.Set.SATURATION.on() ? SATED.to(Math.min(1, p.getFoodData().getSaturationLevel() / 20.0f)) : 0;
-        int gild = glow();
-        if (full > 0.004f) { // hidden hunger gilds the edge of the bar and the haunch at its end
-            Mesh m = Mesh.ink();
-            m.rect(rx + w * (1 - full) - 1.2f, y - 1.6f, rx + w + 1.6f, y + h + 1.6f, gild);
-            m.glow(rx + w * (1 - full), y + h * 0.5f, 7, Slab.alpha(gild, 0.4f));
-            m.draw(g);
-        }
-        FOOD.draw(g, rx, y, w, h, food / 20.0f, food, p.hasEffect(MobEffects.HUNGER) ? 0xFF8E9A45 : 0xFFF29A2C, true, after);
         Mesh ends = Mesh.ink();
         ends.glow(lx - 6, y + 5, 13 + beat * 6, Slab.alpha(color, 0.35f));
         Icons.heart(ends, lx - 6, y + 5 + LIFE.shift(), 15 + beat * 3.4f, (float) Math.sin(Motion.time() * 1.3f) * 0.5f * Motion.idle(), 1, color);
-        float hop = Math.max(0, FOOD.jolt.value) * 0.6f;
-        Icons.halo(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), full > 0.004f ? Math.max(0.12f, full) : 0, gild);
-        Icons.haunch(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), 1, meat);
         ends.draw(g);
         if (Atlas.Set.NUMBERS.on()) {
             int key = Math.round(health * 2) * 4096 + Math.round(gold * 2);
@@ -462,21 +487,41 @@ public final class Play {
                 LIFE.textKey = key;
                 LIFE.text = number(health) + (gold > 0 ? " +" + number(gold) : "");
             }
+            Type.heavy(g, LIFE.text, lx + 6, y + 1.6f, 1.0f, 0xFFFFFFFF);
+        }
+        g.pose().popMatrix();
+
+        open(g, Layout.Part.HUNGER, rx - 2, y - 4, w + 16, 16);
+        float after = held != null && food < 20 ? Math.min(20, food + held.nutrition()) / 20.0f : 0;
+        float full = Atlas.Set.SATURATION.on() ? SATED.to(Math.min(1, fed / 20.0f)) : 0;
+        int gild = glow();
+        if (full > 0.004f) { // hidden hunger gilds the edge of the bar and the haunch at its end
+            Mesh m = Mesh.ink();
+            m.rect(rx + w * (1 - full) - 1.2f, y - 1.6f, rx + w + 1.6f, y + h + 1.6f, gild);
+            m.glow(rx + w * (1 - full), y + h * 0.5f, 7, Slab.alpha(gild, 0.4f));
+            m.draw(g);
+        }
+        FOOD.draw(g, rx, y, w, h, food / 20.0f, food, queasy ? 0xFF8E9A45 : 0xFFF29A2C, true, after);
+        ends = Mesh.ink();
+        float hop = Math.max(0, FOOD.jolt.value) * 0.6f;
+        Icons.halo(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), full > 0.004f ? Math.max(0.12f, full) : 0, gild);
+        Icons.haunch(ends, rx + w + 6, y + 5 - hop, 15, (float) Math.sin(Motion.time() * 1.1f + 2) * 0.5f * Motion.idle(), 1, meat);
+        ends.draw(g);
+        if (Atlas.Set.NUMBERS.on()) {
             if (food != FOOD.textKey) {
                 FOOD.textKey = food;
                 FOOD.text = String.valueOf(food);
             }
-            Type.heavy(g, LIFE.text, lx + 6, y + 1.6f, 1.0f, 0xFFFFFFFF);
             Type.heavy(g, FOOD.text, rx + w - 6, y + 1.6f, 1.0f, 0xFFFFFFFF, 1);
         }
-        float up = y - (ga > 0.01f ? 7 : 5);
-        armour(g, p, lx, up, w);
-        up = y - 5;
-        if (mount != null) {
-            float mh = Math.max(0, mount.getHealth());
-            float mm = Math.max(1, mount.getMaxHealth());
+        g.pose().popMatrix();
+        armour(g, p, lx, y - (ga > 0.01f ? 7 : 5), w);
+        float up = y - 5;
+        if (ridden) {
+            open(g, Layout.Part.MOUNT, rx - 2, y - 13, w + 4, 11);
             MOUNT.draw(g, rx, y - 11, w, 7, mh / mm, mh, 0xFFE8604A, true, 0);
             Type.heavy(g, number(mh), rx + w - 4, y - 11.2f, 0.85f, 0xFFFFFFFF, 1);
+            g.pose().popMatrix();
             up -= 11;
         } else {
             MOUNT.lastValue = -1;
@@ -491,10 +536,13 @@ public final class Play {
     }
 
     private static void air(GuiGraphicsExtractor g, Player p, float rx, float up, float w) {
-        int air = Math.min(p.getAirSupply(), p.getMaxAirSupply());
-        float wet = AIR.to(p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || air < p.getMaxAirSupply() ? 1 : 0);
+        boolean made = Layout.editing;
+        int most = made ? 300 : p.getMaxAirSupply();
+        int air = made ? 190 : Math.min(p.getAirSupply(), most);
+        float wet = AIR.to(made || p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || air < most ? 1 : 0);
         if (wet > 0.03f) {
-            float left = Math.max(0, air) / (float) Math.max(1, p.getMaxAirSupply()) * 10;
+            float left = Math.max(0, air) / (float) Math.max(1, most) * 10;
+            open(g, Layout.Part.AIR, rx + w - 8 - (w - 8), up - 6, w, 8);
             Mesh m = Mesh.ink();
             for (int i = 0; i < 10; i++) {
                 float on = Motion.clamp01(left - i);
@@ -507,20 +555,28 @@ public final class Play {
                 }
             }
             m.draw(g);
+            g.pose().popMatrix();
         }
     }
 
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private static void armour(GuiGraphicsExtractor g, Player p, float x, float y, float w) {
-        int armour = p.getArmorValue();
+        boolean made = Layout.editing;
+        int armour = made ? 15 : p.getArmorValue();
         if (armour <= 0) {
             return;
         }
         // each piece worn is one chestplate in its own metal; the line says how much it protects
+        open(g, Layout.Part.ARMOUR, x - 2, y - 9, w + 2, 12);
         float at = x + 4;
         Mesh icons = Mesh.ink();
         for (EquipmentSlot e : WORN) {
+            if (made) {
+                Icons.plate(icons, at, y - 2.8f, 11, (float) Math.sin(Motion.time() * 1.2f + at) * 0.3f * Motion.idle(), e == EquipmentSlot.HEAD ? 0xFFFFC93C : 0xFFD5DCE8);
+                at += 12.5f;
+                continue;
+            }
             ItemStack s = p.getItemBySlot(e);
             if (s.isEmpty()) {
                 continue;
@@ -539,6 +595,7 @@ public final class Play {
         m.rect(at, y - 2, x + w, y, 0xA0101218);
         m.rect(at, y - 2, at + (x + w - at) * share, y, 0xFFD5DCE8);
         m.draw(g);
+        g.pose().popMatrix();
     }
 
     private static final Map<Object, Integer> METAL = new IdentityHashMap<>();
@@ -562,26 +619,29 @@ public final class Play {
     public static void experience(GuiGraphicsExtractor g) {
         step(g);
         LocalPlayer p = MC.player;
-        if (p == null || RISE.value < 0.02f) {
+        boolean made = Layout.editing;
+        if (p == null && !made || RISE.value < 0.02f) {
             return;
         }
         float y = beltTop + 22.4f;
-        var ride = p.jumpableVehicle();
+        var ride = made ? null : p.jumpableVehicle();
         boolean jump = ride != null && (p.getJumpRidingScale() > 0 || ride.getJumpCooldown() > 0);
-        if (!jump && !MC.gameMode.hasExperience()) {
+        if (!jump && !made && !MC.gameMode.hasExperience()) {
             return;
         }
-        if (p.experienceLevel != level) {
-            if (level >= 0 && p.experienceLevel > level) {
+        int reached = made ? 24 : p.experienceLevel;
+        if (reached != level) {
+            if (level >= 0 && reached > level) {
                 LEVEL.kick(16);
             }
-            level = p.experienceLevel;
+            level = reached;
             levelText = String.valueOf(level);
             XP.snap(0);
         }
-        float share = jump ? p.getJumpRidingScale() : XP.to(p.experienceProgress);
+        float share = jump ? p.getJumpRidingScale() : XP.to(made ? 0.6f : p.experienceProgress);
         LEVEL.to(0);
         int color = jump ? 0xFF6FC8FF : 0xFF7CFF5A;
+        open(g, Layout.Part.XP, beltLeft + 1, y - 1, beltRight - beltLeft - 2, 3.4f);
         Mesh m = Mesh.ink();
         float w = beltRight - beltLeft - 2;
         m.rect(beltLeft + 1, y, beltLeft + 1 + w, y + 1.7f, 0xB0101410);
@@ -593,16 +653,19 @@ public final class Play {
             m.rect(run, y, Math.min(end, run + 5), y + 1.7f, 0x90FFFFFF);
         }
         m.draw(g);
-        if (level > 0 && MC.gameMode.hasExperience()) {
+        g.pose().popMatrix();
+        if (level > 0 && (made || MC.gameMode.hasExperience())) {
             boolean narrow = narrow(g);
             float s = 1.15f + Math.max(0, LEVEL.value) * 0.5f;
             float x = narrow ? g.guiWidth() * 0.5f : beltLeft - 17;
             float ly = narrow ? beltTop - 24 : beltTop + 6;
-            if (!narrow && OFF.value > 0.1f && p.getMainArm() == HumanoidArm.RIGHT) {
+            if (!narrow && OFF.value > 0.1f && (p == null || p.getMainArm() == HumanoidArm.RIGHT)) {
                 ly = beltTop - 10;
                 x = beltLeft - 18;
             }
+            open(g, Layout.Part.LEVEL, x - 9, ly - 1, 18, 11);
             Type.heavy(g, levelText, x, ly - s * 3.6f + 4.5f, s, 0xFF9CFF78, 0.5f);
+            g.pose().popMatrix();
         }
     }
 
@@ -622,9 +685,12 @@ public final class Play {
         }
         float in = Motion.reduced() ? 1 : Motion.outBack((Motion.time() - namedAt) / 0.28f);
         float a = Math.min(1, timer / 10.0f);
-        Component name = Component.empty().append(stack.getHoverName()).withStyle(stack.getRarity().color());
+        name(g, Component.empty().append(stack.getHoverName()).withStyle(stack.getRarity().color()), in, a);
+    }
+
+    private static void name(GuiGraphicsExtractor g, Component name, float in, float a) {
         int w = MC.font.width(name);
-        g.pose().pushMatrix();
+        Layout.push(g, Layout.Part.NAME, (g.guiWidth() - w * 1.15f) * 0.5f - 6, above(g) - 15, w * 1.15f + 12, 15);
         g.pose().translate(g.guiWidth() * 0.5f, above(g) - 12 + (1 - in) * 9);
         g.pose().scale(1.15f, 1.15f * Math.clamp(in, 0.05f, 1.2f));
         Mesh m = Mesh.ink();
@@ -728,17 +794,19 @@ public final class Play {
     public static void horizon(GuiGraphicsExtractor g, float partial) {
         LocalPlayer p = MC.player;
         horizonEnd = 4;
-        if (p == null || MC.level == null || MC.debugEntries.isOverlayVisible() || !Atlas.Set.HORIZON.on()) {
+        boolean made = p == null || MC.level == null;
+        if (made && !Layout.editing || MC.debugEntries.isOverlayVisible() && !Layout.editing || !Atlas.Set.HORIZON.on()) {
             return;
         }
-        float yaw = MC.gameRenderer.mainCamera().yRot();
+        float yaw = made ? (float) Math.sin(Motion.time() * 0.3f) * 40 : MC.gameRenderer.mainCamera().yRot();
         // it trails the head a little, like something with weight
         lookYaw = lookSet && !Motion.reduced() ? lookYaw + Mth.wrapDegrees(yaw - lookYaw) * (1 - (float) Math.exp(-Motion.dt() * 22)) : yaw;
         lookSet = true;
         float cx = g.guiWidth() * 0.5f;
         float half = Math.min(130, g.guiWidth() * 0.24f);
         float y = 12;
-        horizonEnd = 30;
+        horizonEnd = Layout.Part.COMPASS.moved() ? 4 : 30;
+        Layout.push(g, Layout.Part.COMPASS, cx - half, 3, half * 2, 27);
         Mesh m = Mesh.ink();
         m.across(cx - half, y - 9, cx, y + 7, 0, 0x5A000000);
         m.across(cx, y - 9, cx + half, y + 7, 0x5A000000, 0);
@@ -762,6 +830,10 @@ public final class Play {
                 Type.heavy(g, AtlasLang.t(POINTS[i]), bend(cx, half, off), y + off * off * 6 - 7, 1.15f,
                         Slab.alpha(i == 2 ? Paints.WARM : Paints.TEXT, 1 - Math.abs(off)), 0.5f);
             }
+        }
+        if (made) {
+            g.pose().popMatrix();
+            return;
         }
         double px = Mth.lerp(partial, p.xo, p.getX());
         double pz = Mth.lerp(partial, p.zo, p.getZ());
@@ -789,6 +861,7 @@ public final class Play {
             Type.draw(g, focus > 0.5f ? f.name() + "  " + text : text, x, fy + 9, 0.72f + focus * 0.18f, Slab.alpha(f.color(), ta + focus * 0.2f), 0.5f);
         }
         waypoints(g, p, cx, half, y, partial);
+        g.pose().popMatrix();
     }
 
     private static float bend(float cx, float half, float off) {
@@ -826,10 +899,17 @@ public final class Play {
 
     public static void info(GuiGraphicsExtractor g) {
         LocalPlayer p = MC.player;
-        if (p == null || MC.level == null || MC.debugEntries.isOverlayVisible() || !Atlas.Set.INFO.on()) {
+        boolean made = p == null || MC.level == null;
+        if (made && !Layout.editing || MC.debugEntries.isOverlayVisible() && !Layout.editing || !Atlas.Set.INFO.on()) {
             return;
         }
-        if (p.tickCount / 4 != infoTick) {
+        if (made) {
+            infoTick = -1;
+            night = false;
+            INFO[0] = "128  71  -304";
+            INFO[1] = "09:00";
+            INFO[2] = AtlasLang.t("Geceye ") + "8:20";
+        } else if (p.tickCount / 4 != infoTick) {
             infoTick = p.tickCount / 4;
             long time = Math.floorMod(MC.level.getOverworldClockTime(), 24000L);
             int minutes = (int) ((time + 6000) % 24000 * 60 / 1000);
@@ -841,12 +921,18 @@ public final class Play {
         }
         float n = SKY.to(night ? 1 : 0);
         // full screens have the top corner to themselves
-        float away = 1 - Motion.clamp01(CORNER.to(MC.gui.screen() == null || MC.gui.screen().isInGameUi() ? 1 : 0));
+        float away = 1 - Motion.clamp01(CORNER.to(MC.gui.screen() == null || MC.gui.screen() instanceof HudEditor || MC.gui.screen().isInGameUi() ? 1 : 0));
         if (away > 0.98f) {
             return;
         }
-        g.pose().pushMatrix();
-        g.pose().translate(0, -40 * away);
+        Layout.push(g, Layout.Part.INFO, 0, 6, 112, 26);
+        if (Layout.Part.INFO.moved()) {
+            g.pose().translate(56, 19);
+            g.pose().scale(1 - away, 1 - away);
+            g.pose().translate(-56, -19);
+        } else {
+            g.pose().translate(0, -40 * away);
+        }
         Mesh m = Mesh.ink();
         m.across(0, 6, 112, 32, 0x78000000, 0);
         m.glow(15, 19, 17, Slab.mix(0x70FFC040, 0x506080FF, Motion.clamp01(n)));
@@ -867,17 +953,27 @@ public final class Play {
 
     private static final Map<Object, float[]> EFFECT = new java.util.HashMap<>();
 
+    private static List<MobEffectInstance> SOME;
+
     public static void effects(GuiGraphicsExtractor g) {
-        if (MC.player == null) {
+        if (MC.player == null && !Layout.editing) {
             return;
         }
-        Collection<MobEffectInstance> list = MC.player.getActiveEffects();
+        if (Layout.editing && SOME == null) {
+            SOME = List.of(new MobEffectInstance(MobEffects.SPEED, 1800, 1), new MobEffectInstance(MobEffects.REGENERATION, 900), new MobEffectInstance(MobEffects.POISON, 500));
+        }
+        Collection<MobEffectInstance> list = Layout.editing ? SOME : MC.player.getActiveEffects();
         if (list.isEmpty()) {
             EFFECT.clear();
             return;
         }
         int n = 0;
+        int seen = 0;
+        for (MobEffectInstance e : list) {
+            seen += e.showIcon() ? 1 : 0;
+        }
         float right = g.guiWidth() - 6;
+        Layout.push(g, Layout.Part.EFFECTS, right - 48, 8, 50, Math.max(1, seen) * 23 - 1);
         for (MobEffectInstance e : list) {
             if (!e.showIcon()) {
                 continue;
@@ -910,6 +1006,7 @@ public final class Play {
             }
             n++;
         }
+        g.pose().popMatrix();
     }
 
     private static float n0(GuiGraphicsExtractor g) {
@@ -937,7 +1034,9 @@ public final class Play {
         float share = left / (float) s.getMaxDamage();
         int color = share < 0.5f ? Slab.mix(0xFFFF4A3A, 0xFFFFD24A, share * 2) : Slab.mix(0xFFFFD24A, 0xFF8CFF7A, share * 2 - 1);
         float v = SLOT[Math.max(0, slotNow)].value;
+        open(g, Layout.Part.BELT, beltLeft, beltTop - 18, beltRight - beltLeft, 42);
         Type.draw(g, String.valueOf(left), X[Math.max(0, slotNow)] + 1 + (17 + v * 10) * 0.5f, beltTop - 17 - v, 0.8f, color, 0.5f);
+        g.pose().popMatrix();
     }
 
     // ---- bosses --------------------------------------------------------------------------------------------------------
@@ -952,6 +1051,8 @@ public final class Play {
         float y = horizonEnd + 6;
         float w = Math.min(230, g.guiWidth() * 0.46f);
         float cx = g.guiWidth() * 0.5f;
+        int rows = Math.min(events.size(), Math.max(1, (int) Math.ceil((g.guiHeight() / 3.0f + 20 - y) / 30)));
+        Layout.push(g, Layout.Part.BOSS, cx - w * 0.5f - 9, y - 4, w + 18, 28 + (rows - 1) * 30);
         for (LerpingBossEvent e : events.values()) {
             Object[] s = BOSS.computeIfAbsent(e.getId(), k -> new Object[]{Motion.time(), new Channel()});
             float in = Motion.reduced() ? 1 : Motion.outBack((Motion.time() - (Float) s[0]) / 0.5f);
@@ -988,6 +1089,7 @@ public final class Play {
                 break;
             }
         }
+        g.pose().popMatrix();
     }
 
     // ---- words ---------------------------------------------------------------------------------------------------------
@@ -1010,7 +1112,7 @@ public final class Play {
         float a = Motion.clamp01(time / 12.0f);
         int w = MC.font.width(text);
         int color = rainbow ? 0xFF000000 | Mth.hsvToRgb((Motion.time() * 0.4f) % 1, 0.6f, 1) : -1;
-        g.pose().pushMatrix();
+        Layout.push(g, Layout.Part.MESSAGE, (g.guiWidth() - w) * 0.5f - 8, above(g) - 31, w + 16, 16);
         g.pose().translate(g.guiWidth() * 0.5f, above(g) - 27);
         g.pose().scale(Math.clamp(in, 0.1f, 1.15f), 1);
         Slab.draw(g, Mats.PANEL, -w * 0.5f - 8, -4, w + 16, 16, 10, 0.45f, 1, a);
@@ -1034,7 +1136,7 @@ public final class Play {
         int w = MC.font.width(title);
         float s = Math.min(4, g.guiWidth() * 0.86f / Math.max(1, w));
         float in = Motion.outCubic(age / 0.45f);
-        g.pose().pushMatrix();
+        Layout.push(g, Layout.Part.TITLE, (g.guiWidth() - w * s) * 0.5f, g.guiHeight() * 0.5f - 50, w * s, 9 * s + (sub == null ? 10 : 33));
         g.pose().translate(g.guiWidth() * 0.5f, g.guiHeight() * 0.5f - 46 - (1 - in) * 26);
         Mesh m = Mesh.ink();
         float bw = (w * s * 0.5f + 60) * in;
@@ -1054,6 +1156,71 @@ public final class Play {
             g.pose().scale(ss, ss);
             g.text(MC.font, sub, -sw / 2, 0, Slab.alpha(-1, alpha * t), true);
         }
+        g.pose().popMatrix();
+    }
+
+    // ---- made up contents, for the screen that moves the pieces ------------------------------------------------------------
+
+    private static final Component BIG = Component.literal("Atlas");
+    private static Map<Integer, LerpingBossEvent> foe;
+    private static net.minecraft.client.gui.components.toasts.SystemToast toast;
+
+    /** Ends with a popMatrix. */
+    public static void toasts(GuiGraphicsExtractor g) {
+        if (Atlas.off()) {
+            g.pose().pushMatrix();
+        } else {
+            Layout.push(g, Layout.Part.TOAST, g.guiWidth() - 160, 0, 160, 32);
+        }
+    }
+
+    /** The language may have changed since. */
+    static void forget() {
+        toast = null;
+        Side.made = null;
+    }
+
+    static void sample(GuiGraphicsExtractor g) {
+        step(g);
+        horizon(g, 1);
+        info(g);
+        if (Atlas.Set.BOSS.on()) {
+            if (foe == null) {
+                foe = Map.of(0, new LerpingBossEvent(new java.util.UUID(0, 7), Component.translatable("entity.minecraft.ender_dragon"), 0.7f,
+                        net.minecraft.world.BossEvent.BossBarColor.PURPLE, net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10, false, false, false));
+            }
+            bosses(g, foe);
+        }
+        Component sub = Component.literal(AtlasLang.t("Büyük yazı"));
+        title(g, BIG, sub, 0.75f);
+        if (Atlas.Set.SIDEBAR.on()) {
+            Side.sample(g);
+        }
+        if (Atlas.Set.CHAT.on()) {
+            Talk.sample(g);
+        }
+        if (Atlas.Set.EFFECTS.on()) {
+            effects(g);
+        }
+        g.nextStratum();
+        if (Atlas.Set.HOTBAR.on()) {
+            belt(g, MC.getDeltaTracker());
+            experience(g);
+            name(g, Component.translatable("item.minecraft.diamond_sword"), 1, 1);
+            message(g, Component.literal(AtlasLang.t("Kısa ileti")), 60, false);
+        }
+        if (Atlas.Set.VITALS.on()) {
+            vitals(g);
+        }
+        if (toast == null) {
+            toast = new net.minecraft.client.gui.components.toasts.SystemToast(net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
+                    Component.literal(AtlasLang.t("Bildirimler")), Component.literal("Atlas"));
+        }
+        toasts(g);
+        g.pose().translate(g.guiWidth() - 160, 0);
+        Sprites.toast = true;
+        toast.extractRenderState(g, MC.font, 1000);
+        Sprites.toast = false;
         g.pose().popMatrix();
     }
 }

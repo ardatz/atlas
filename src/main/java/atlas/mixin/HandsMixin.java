@@ -68,4 +68,9 @@ public abstract class HandsMixin {
         this.renderPlayerArm(pose, out, light, equip, attack, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, player);
         pose.popPose();
     }
+
+    @Inject(method = "submitArmWithItem", at = @At("RETURN"))
+    private void atlas$done(CallbackInfo ci) {
+        Hands.slim = false;
+    }
 }

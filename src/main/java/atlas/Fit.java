@@ -9,7 +9,7 @@ public final class Fit {
     }
 
     public static float factor(Screen screen) {
-        if (!(screen instanceof Room)) {
+        if (!(screen instanceof Room) || screen instanceof HudEditor) { // that one shows the game screen at its real size
             return 1.0f;
         }
         var window = Minecraft.getInstance().getWindow();

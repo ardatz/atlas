@@ -102,6 +102,9 @@ public final class AtlasCompass {
         while (PLACES.consumeClick()) {
             mc.gui.setScreen(new Places(null));
         }
+        while (HudEditor.KEY.consumeClick()) {
+            mc.gui.setScreen(new HudEditor(null));
+        }
         while (LOCK.consumeClick()) {
             toggleLock(player, dimension);
         }

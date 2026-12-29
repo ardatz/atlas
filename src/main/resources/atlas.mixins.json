@@ -54,6 +54,7 @@
     "SearchNamesMixin",
     "SelectWorldScreenAccessor",
     "SettingsSearchMixin",
+    "ShieldGripMixin",
     "SlotAccessor",
     "SpritesMixin",
     "SuggestListMixin",

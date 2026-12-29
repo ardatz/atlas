@@ -61,6 +61,7 @@ public final class Side {
         float x = g.guiWidth() - w - 12 + (1 - in) * (w + 30);
         float h = n * 10 + 18;
         float y = Math.max(40, g.guiHeight() * 0.5f - h * 0.5f);
+        Layout.push(g, Layout.Part.SIDEBAR, g.guiWidth() - w - 18, y, w + 14, h);
         Slab.draw(g, Mats.PANEL, x - 6, y, w + 14, 14, 14, 0.7f, 1, 0.95f);
         Mesh m = Mesh.ink();
         m.gradient(x - 6, y + 14, x + w + 8, y + h, 0xA00A0C12, 0x600A0C12);
@@ -87,6 +88,23 @@ public final class Side {
             g.text(font, scores[i], w - font.width(scores[i]), 0, -1, true);
             g.pose().popMatrix();
         }
+        g.pose().popMatrix();
+    }
+
+    static Objective made;
+
+    /** A made up board, for the screen that moves it. */
+    static void sample(GuiGraphicsExtractor g) {
+        if (made == null) {
+            Scoreboard sb = new Scoreboard();
+            made = sb.addObjective("atlas", net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY, Component.literal(AtlasLang.t("Yan tablo")),
+                    net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER, false, null);
+            String[] who = {"Steve", "Alex", "Efe", "Noor"};
+            for (int i = 0; i < who.length; i++) {
+                sb.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(who[i]), made).set(24 - i * 5);
+            }
+        }
+        board(g, made);
     }
 
     // ---- roster ------------------------------------------------------------------------------------------------------

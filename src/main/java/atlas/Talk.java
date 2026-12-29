@@ -1,6 +1,7 @@
 package atlas;
 
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
@@ -22,6 +23,50 @@ public final class Talk {
         if (!Motion.reduced()) {
             lift = Math.min(40, lift + lines * 9);
         }
+    }
+
+    /** Moves the lines to their place; the caller has already saved the pose. */
+    public static void place(GuiGraphicsExtractor g, float w, float lines) {
+        // the place is that of the closed chat; the open one grows upwards from the same line, and gives way only at the top
+        float h = net.minecraft.client.gui.components.ChatComponent.getHeight(Minecraft.getInstance().options.chatHeightUnfocused().get());
+        Layout.push(g, Layout.Part.CHAT, 0, g.guiHeight() - 40 - h, w, h);
+        g.pose().popMatrix();
+        shiftX = Layout.Part.CHAT.x;
+        shiftY = Layout.Part.CHAT.y - (g.guiHeight() - 40 - h);
+        if (Layout.Part.CHAT.moved()) {
+            float bottom = Layout.Part.CHAT.y + h;
+            shiftY += Math.max(0, Math.min(lines + 2, g.guiHeight() - 40) - bottom);
+        }
+        g.pose().translate(shiftX, shiftY);
+    }
+
+    private static float shiftX;
+    private static float shiftY;
+
+    public static float shiftX() {
+        return on() ? shiftX : 0;
+    }
+
+    public static float shiftY() {
+        return on() ? shiftY : 0;
+    }
+
+    /** A few made up lines, for the screen that moves them. */
+    static void sample(GuiGraphicsExtractor g) {
+        var o = Minecraft.getInstance().options;
+        float s = o.chatScale().get().floatValue();
+        float w = net.minecraft.client.gui.components.ChatComponent.getWidth(o.chatWidth().get()) + 8 * s;
+        float h = net.minecraft.client.gui.components.ChatComponent.getHeight(o.chatHeightUnfocused().get());
+        float bottom = g.guiHeight() - 40;
+        Layout.push(g, Layout.Part.CHAT, 0, bottom - h, w, h);
+        String[] lines = {"<Steve> ", "<Alex> ", "<Steve> "};
+        String[] words = {AtlasLang.t("Şatonun çatısı bitti"), AtlasLang.t("Geliyorum, meşale getir"), AtlasLang.t("Köprünün orada bekle")};
+        for (int i = 0; i < 3; i++) {
+            float y = bottom - (3 - i) * 9 * s;
+            line(g, 0, y, w, y + 9 * s, 0x80000000);
+            Type.draw(g, lines[i] + words[i], 4 * s, y + s, s, Paints.TEXT);
+        }
+        g.pose().popMatrix();
     }
 
     public static float lift() {

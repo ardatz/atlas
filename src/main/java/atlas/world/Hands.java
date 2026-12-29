@@ -41,13 +41,13 @@ public final class Hands {
     private static final Motion.Spring[] WORN = {new Motion.Spring(0, 200, 28), new Motion.Spring(0, 200, 28)};
     /** The arm comes from its own lower corner and leans in towards the middle of the picture. */
     /** The arm behind something in use or a shield: from its own side below, inward, whatever the item does. */
-    private static final Vector3f REACH = new Vector3f(0.24f, -0.55f, 0.42f).normalize();
+    private static final Vector3f REACH = new Vector3f(0.14f, -0.60f, 0.36f).normalize();
     /** Half of the height seen at a distance of one, with some to spare. */
     private static final float VIEW = 0.74f;
     private static final float WORN_SIZE = 0.66f;
     private static final float LEAN = 0.26f;
-    /** How far over the fist a crossbow lies. */
-    private static final float ABOVE = 0.105f;
+    /** How far over the middle of the fist a crossbow lies, so that the two only touch. */
+    private static final float ABOVE = 0.14f;
     private static final Vector3f UP = new Vector3f(0, 1, 0);
     private static final Vector3f BLADE = new Vector3f();
     private static final Quaternionf STILL = new Quaternionf();
@@ -62,6 +62,9 @@ public final class Hands {
 
     private Hands() {
     }
+
+    /** The shield about to be drawn is seen from inside, held by a bar a fist closes round. */
+    public static boolean slim;
 
     public static boolean on() {
         return !Atlas.off() && Atlas.Set.HANDS.on();
@@ -81,7 +84,7 @@ public final class Hands {
         reach = 1 - free;
         Grip g = grip(item, stack);
         BASE.invert(INV);
-        if (free > 0.001f) {
+        if (free > 0.001f && !crossbow) { // a crossbow stays exactly where the game has it
             POSE.pose().identity().translate(side * 0.56f, -0.52f, -0.72f);
             POSE.normal().identity();
             item.layers[0].applyTransform(POSE);
@@ -89,9 +92,6 @@ public final class Hands {
             fist(side, 0, 0);
             FIST.y -= g.under ? 0.05f : 0.02f;
             FIST.x += side * 0.04f;
-            if (crossbow) {
-                FIST.y += ABOVE;
-            }
             TURN.identity();
             boolean bow = stack.is(Items.BOW);
             if (bow) {
@@ -111,21 +111,12 @@ public final class Hands {
             ARM.set(BASE).translate(side * -0.16f * (1 - free), -0.17f * (1 - free), -0.30f * (1 - free)).mul(INV).mul(pose.last().pose());
             pose.last().pose().set(ARM);
         }
-        if (crossbow && free < 1) { // drawn or loaded, high enough for the hand below it to be seen
-            ARM.set(BASE).translate(0, 0.13f * (1 - free), 0).mul(INV).mul(pose.last().pose());
-            pose.last().pose().set(ARM);
-        }
         POSE.set(pose.last());
         item.layers[0].applyTransform(POSE);
         INV.mul(POSE.pose(), ARM);
-        if (crossbow && CrossbowItem.isCharged(stack)) { // aimed: the hand is further along the stock, at its side
-            ARM.transformPosition(8.6f / 16, 7.4f / 16, 0.5f, AT);
-            AT.add(side * 0.085f, -0.12f, 0.04f);
-        } else {
-            ARM.transformPosition(g.at, AT);
-            if (crossbow) {
-                AT.y -= ABOVE; // it lies on the hand
-            }
+        ARM.transformPosition(g.at, AT);
+        if (crossbow) { // under the stock, touching it, and a little to the side the arm comes from
+            AT.add(side * 0.05f, -ABOVE, 0);
         }
         if (g.under) {
             AT.add(side * 0.03f, 0.03f, 0.17f); // under the near edge, where it can be seen
@@ -149,7 +140,8 @@ public final class Hands {
         POSE.set(pose.last());
         item.layers[0].applyTransform(POSE);
         INV.mul(POSE.pose(), ARM);
-        ARM.transformPosition(0, -0.4f / 16, 4.4f / 16, AT); // over the bar of the handle
+        ARM.transformPosition(0, 0, 2.5f / 16, AT); // closed round the bar of the handle
+        slim = true;
     }
 
     /** Leaves the pose where the game's own arm has to be drawn for its fist to be at the grip and its other end out of sight. */
@@ -238,7 +230,7 @@ public final class Hands {
             return g;
         }
         if (stack.is(Items.CROSSBOW)) {
-            g.at.set(11.6f / 16, 4.4f / 16, 0.5f);
+            g.at.set(7.6f / 16, 8.4f / 16, 0.5f);
             return g;
         }
         if (!flat) {

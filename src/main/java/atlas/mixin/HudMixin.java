@@ -54,6 +54,14 @@ public abstract class HudMixin {
         throw new AssertionError();
     }
 
+    /** While its pieces are being moved, that screen draws them. */
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private void atlas$apart(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+        if (this.minecraft.gui.screen() instanceof atlas.HudEditor) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "extractItemHotbar", at = @At("HEAD"), cancellable = true)
     private void atlas$belt(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
         if (!Atlas.off() && Atlas.Set.HOTBAR.on()) {

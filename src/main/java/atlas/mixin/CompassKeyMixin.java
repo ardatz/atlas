@@ -25,7 +25,7 @@ public class CompassKeyMixin {
 
     @Inject(method = "load()V", at = @At("HEAD"))
     private void atlas$compassKey(CallbackInfo ci) {
-        for (KeyMapping key : new KeyMapping[]{AtlasCompass.LOCK, AtlasCompass.PLACES, AtlasChest.SORT, AtlasZoom.KEY}) {
+        for (KeyMapping key : new KeyMapping[]{AtlasCompass.LOCK, AtlasCompass.PLACES, AtlasChest.SORT, AtlasZoom.KEY, atlas.HudEditor.KEY}) {
             if (!Arrays.asList(this.keyMappings).contains(key)) {
                 KeyMapping[] grown = Arrays.copyOf(this.keyMappings, this.keyMappings.length + 1);
                 grown[grown.length - 1] = key;
