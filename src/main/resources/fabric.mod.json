@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "atlas",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "name": "Atlas",
   "icon": "assets/atlas/icon.png",
   "description": "A new interface for Minecraft: menus are places in a living block world, and everything is built, lit and animated.",
