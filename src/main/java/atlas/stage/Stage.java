@@ -338,7 +338,8 @@ public final class Stage {
         }
         placed = true;
         if (land.ready() || shown > 0) {
-            shown += Motion.reduced() ? 1000 : dt * (38 + shown * 0.55f);
+            // it speeds up as it goes and has to stop: without an end it reaches infinity in minutes, and times a resting clock that is not a number
+            shown = Math.min(1000, shown + (Motion.reduced() ? 1000 : dt * (38 + shown * 0.55f)));
         }
         leanX = Motion.ease(leanX, mx, 4.0f);
         leanY = Motion.ease(leanY, my, 4.0f);
