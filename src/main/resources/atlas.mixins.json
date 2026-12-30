@@ -9,6 +9,7 @@
     "AbstractScrollAreaMixin",
     "AbstractSliderButtonMixin",
     "AbstractWidgetMixin",
+    "ArrivalMixin",
     "BinSlotAccessor",
     "BookEditPageAccessor",
     "BookMixin",

@@ -546,6 +546,22 @@ final class Land {
         return g;
     }
 
+    /** Ten steps, each one block high and two deep. */
+    static Grid stairs() {
+        Grid g = new Grid(14, 13, 23);
+        for (int z = 1; z <= 20; z++) {
+            int h = 10 - (z - 1) / 2;
+            for (int x = 1; x <= 12; x++) {
+                for (int y = 1; y <= h; y++) {
+                    float n = hash(x * 3 + y, z, 310);
+                    boolean edge = x == 1 || x == 12;
+                    g.set(x, y, z, edge ? Vox.BLACK : n > 0.965f ? Vox.GILDED : n > 0.90f ? Vox.CRYING : Vox.BLACK_BRICK);
+                }
+            }
+        }
+        return g;
+    }
+
     static Grid portalSurface() {
         Grid g = new Grid(6, 7, 3);
         g.box(1, 1, 1, 4, 5, 1, Vox.PORTAL);

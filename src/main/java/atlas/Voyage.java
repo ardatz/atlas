@@ -6,7 +6,7 @@ import atlas.stage.Sets;
 import atlas.stage.Stage;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/** Every wait of the game: towards a world its island is put together, towards a server a portal rushes past. */
+/** Every wait of the game: towards a world its island is put together, towards a server you go through a portal. */
 public final class Voyage {
     private static String island;
     private static String name = "";
@@ -29,8 +29,15 @@ public final class Voyage {
 
     public static void toServer(String title) {
         portal = true;
-        name = title;
+        name = title == null ? "" : title;
         built = 0;
+        Debris.clear();
+        Journey.begin();
+    }
+
+    /** Whether the way leads to a server. */
+    public static boolean portal() {
+        return portal;
     }
 
     public static void forget() {
@@ -55,32 +62,20 @@ public final class Voyage {
         turn += Motion.none() ? 0 : dt * 0.5f;
         float goal = progress < 0 ? Math.min(0.85f, built + dt * 0.35f) : Math.max(0.06f, progress);
         built = progress < 0 ? goal : Motion.ease(built, goal, 5);
-        Stage.veil(0, 0);
         if (portal) {
-            Stage.go(Place.PASSAGE);
-            for (int i = 0; i < 7; i++) {
-                float z = ((i * 6.0f + Motion.wave() * 9.0f) % 42.0f) - 8.0f;
-                float s = 1.0f + 0.05f * (float) Math.sin(Motion.wave() * 2 + i);
-                Sets.portal(140, 30.5f, z + 2, (float) Math.sin(i * 1.7f) * 0.12f, s, 0, 0.3f, 1, 1, 1, Motion.clamp01((z + 8) / 9.0f));
-            }
-            Sets.portal(140, 31.0f, 4, 0, 1.6f, 1, 1.0f + built, 0.9f, 0.8f, 1.2f, 1);
-            for (int i = 0; i < 26; i++) {
-                float a = i * 2.39996f;
-                float z = ((i * 1.9f + Motion.wave() * 16.0f) % 34.0f) + 2;
-                float r = 2.4f + (i % 5) * 0.7f;
-                Sets.block(i % 3 == 0 ? "CRYING" : "AMETHYST", 140 + (float) Math.cos(a) * r, 35.4f + (float) Math.sin(a) * r * 0.7f, z, 0.22f,
-                        Motion.wave() * 2 + i, i, 0.9f);
-            }
-        } else {
-            Stage.go(Place.WORLDS, 0, -3.5f, -10, 0, 2.2f, 4);
-            Sets.clouds(88, 172, 80);
-            Prop p = Sets.island(island == null ? "atlas" : island, hardcore);
-            if (p != null) {
-                p.build = Motion.none() ? 1 : built;
-                p.matrix.translation(88, 171.0f + (float) Math.sin(Motion.wave() * 0.8f) * 0.3f, 84).rotateY(turn);
-                p.tint.set(1, 1, 1, 0);
-                Stage.add(p);
-            }
+            Journey.scene(g, width, height, gate && !Voyage.portal);
+            words(g, width, height, progress, text);
+            return;
+        }
+        Stage.veil(0, 0);
+        Stage.go(Place.WORLDS, 0, -3.5f, -10, 0, 2.2f, 4);
+        Sets.clouds(88, 172, 80);
+        Prop p = Sets.island(island == null ? "atlas" : island, hardcore);
+        if (p != null) {
+            p.build = Motion.none() ? 1 : built;
+            p.matrix.translation(88, 171.0f + (float) Math.sin(Motion.wave() * 0.8f) * 0.3f, 84).rotateY(turn);
+            p.tint.set(1, 1, 1, 0);
+            Stage.add(p);
         }
         Stage.show(g, width, height, Slab.mouseX(), Slab.mouseY());
         words(g, width, height, progress, text);

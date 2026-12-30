@@ -59,7 +59,8 @@ final class Guy {
         return new Prop(Model.of(b.flip()));
     }
 
-    static void draw(float x, float y, float z, float turn, float mouseX, float mouseY) {
+    /** Has the six boxes ready; returns the skin, or null while there is none. */
+    private static GpuTextureView skin() {
         Minecraft mc = Minecraft.getInstance();
         if (skin == null) {
             skin = mc.getSkinManager().createLookup(mc.getGameProfile(), false);
@@ -82,6 +83,64 @@ final class Guy {
         try {
             view = t.getTextureView();
         } catch (IllegalStateException e) {
+            return null;
+        }
+        return view;
+    }
+
+    private static void show(GpuTextureView view) {
+        for (Prop p : parts) {
+            p.texture = view;
+            p.sampler = RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST);
+            Stage.add(p);
+        }
+    }
+
+    /** Hangs head, arms and legs on the body: angles forward and, for the arms, away from the side. */
+    private static void pose(Matrix4f root, float chestX, float headX, float headY, float arm, float armOut, float leg, float legOut) {
+        parts[1].matrix.set(root).translate(0, 0.75f, 0).rotateX(chestX);
+        Matrix4f chest = new Matrix4f(parts[1].matrix);
+        parts[HEAD].matrix.set(chest).translate(0, 0.75f, 0).rotateY(headY).rotateX(headX);
+        parts[2].matrix.set(chest).translate(-0.3125f, 0.625f, 0).rotateZ(-armOut).rotateX(arm);
+        parts[3].matrix.set(chest).translate(0.3125f, 0.625f, 0).rotateZ(armOut).rotateX(-arm);
+        parts[4].matrix.set(root).translate(-0.12f, 0.75f, 0).rotateZ(-legOut).rotateX(-leg);
+        parts[5].matrix.set(root).translate(0.12f, 0.75f, 0).rotateZ(legOut).rotateX(leg);
+    }
+
+    static void walk(float x, float y, float z, float phase, float size) {
+        GpuTextureView view = skin();
+        if (view == null) {
+            return;
+        }
+        float swing = (float) Math.sin(phase);
+        Matrix4f root = new Matrix4f().translation(x, y + Math.abs((float) Math.cos(phase)) * 0.04f, z).rotateY((float) Math.PI).scale(0.9375f * size);
+        pose(root, 0.05f, -0.12f, 0, swing * 0.75f, 0.05f, swing * 0.85f, 0);
+        show(view);
+    }
+
+    static void glide(float x, float y, float z, float lean) {
+        GpuTextureView view = skin();
+        if (view == null) {
+            return;
+        }
+        float w = Motion.wave();
+        float i = Motion.idle();
+        Matrix4f root = new Matrix4f().translation(x, y, z).translate(0, 0.9f, 0).rotateZ(-lean).rotateY((float) Math.PI).rotateX(0.62f + 0.05f * (float) Math.sin(w * 0.9f) * i)
+                .scale(0.9375f).translate(0, -0.96f, 0);
+        pose(root, 0.10f, -0.55f, 0.22f * (float) Math.sin(w * 0.45f) * i, 0, 0, 0, 0);
+        Matrix4f chest = new Matrix4f(parts[1].matrix);
+        float a = 0.10f * (float) Math.sin(w * 1.3f) * i;
+        float b = 0.12f * (float) Math.sin(w * 1.1f + 2) * i;
+        parts[2].matrix.set(chest).translate(-0.3125f, 0.625f, 0).rotateZ(-0.62f - a).rotateX(0.42f + b);
+        parts[3].matrix.set(chest).translate(0.3125f, 0.625f, 0).rotateZ(0.62f + b).rotateX(0.36f - a);
+        parts[4].matrix.set(root).translate(-0.12f, 0.75f, 0).rotateZ(-0.09f).rotateX(0.26f + b * 1.4f);
+        parts[5].matrix.set(root).translate(0.12f, 0.75f, 0).rotateZ(0.09f).rotateX(0.10f - b * 1.4f);
+        show(view);
+    }
+
+    static void draw(float x, float y, float z, float turn, float mouseX, float mouseY) {
+        GpuTextureView view = skin();
+        if (view == null) {
             return;
         }
         float time = Motion.wave();
@@ -105,10 +164,6 @@ final class Guy {
         parts[3].matrix.set(chest).translate(0.3125f, 0.625f, 0).rotateX(-1.15f - breath * 2).rotateY(0.22f);
         parts[4].matrix.set(root).translate(-0.13f, hip + 0.05f, 0).rotateY(-0.20f).rotateX(-1.12f);
         parts[5].matrix.set(root).translate(0.13f, hip + 0.05f, 0).rotateY(0.24f).rotateX(-1.02f);
-        for (Prop p : parts) {
-            p.texture = view;
-            p.sampler = RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST);
-            Stage.add(p);
-        }
+        show(view);
     }
 }

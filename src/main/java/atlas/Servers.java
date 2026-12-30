@@ -283,7 +283,6 @@ public final class Servers extends Reel<Servers.Gate> {
 
     private void join(ServerData data) {
         Sfx.portal();
-        Voyage.toServer(data.name == null || data.name.isBlank() ? data.ip : data.name);
         ConnectScreen.startConnecting(this, minecraft, ServerAddress.parseString(data.ip), data, false, null);
     }
 

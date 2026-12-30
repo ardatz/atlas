@@ -192,6 +192,19 @@ public final class Flight {
     public static void fly(Rig cam, LivingEntity body, float reach, float partial) {
         boolean fresh = Motion.frameId() - frame > 20;
         frame = Motion.frameId();
+        if (body != null && Arrival.here(body)) {
+            DIST.snap(Arrival.fly(cam, body, eyes, yaw, pitch, partial));
+            place = Place.EYES;
+            turnTo = 0;
+            TURN.snap(0);
+            FREE.snap(0);
+            SIDE.snap(0);
+            SHOULDER.snap(0);
+            room = 0;
+            mark = null;
+            active = true;
+            return;
+        }
         Place to = body == null || body.isSleeping() || Atlas.off() ? null : want(body);
         boolean cut = to == null || !Atlas.Set.FLIGHT.on() && to != Place.PAUSED && to != Place.PACK && !active || Motion.reduced();
         if (cut || fresh) {

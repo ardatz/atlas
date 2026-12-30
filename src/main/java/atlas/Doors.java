@@ -2,7 +2,11 @@ package atlas;
 
 import atlas.mixin.JoinMultiplayerScreenAccessor;
 import atlas.mixin.SelectWorldScreenAccessor;
+import atlas.stage.Place;
+import atlas.stage.Stage;
+import atlas.world.Arrival;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,12 +44,19 @@ public final class Doors {
                     return new Title();
                 }
                 if (now instanceof LevelLoadingScreen) {
-                    Shards.go();
+                    boolean portal = Voyage.portal();
+                    Shards.go(portal || Stage.place() == Place.HOLE);
+                    if (portal) {
+                        Arrival.go();
+                    }
                     Voyage.forget();
                 }
                 return null;
             }
             Class<?> c = next.getClass();
+            if (next instanceof DisconnectedScreen || next instanceof JoinMultiplayerScreen || next instanceof Servers) {
+                Voyage.forget(); // it did not work out
+            }
             if (c == TitleScreen.class) {
                 Voyage.forget();
                 return new Title();

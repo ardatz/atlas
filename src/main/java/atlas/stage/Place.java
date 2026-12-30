@@ -17,7 +17,9 @@ public enum Place {
     /** High over the valley: making a world. */
     SUMMIT(p(150, 74, 128, 86, 22, 62), 48, 80, 0.4f, 4),
     /** Between the pillars on the way through a portal. */
-    PASSAGE(p(140, 35.6f, 33.5f, 140, 35.4f, 20), 62, 12, 0.6f, 2);
+    PASSAGE(p(140, 35.6f, 33.5f, 140, 35.4f, 20), 62, 12, 0.6f, 2),
+    /** Inside a portal. Nothing of the land is there. */
+    HOLE(p(0, 0, 0, 0, 0, -10), 64, 5, 0.12f, 5);
 
     final float[] pose;
     final float fov;
@@ -52,6 +54,8 @@ public enum Place {
             case 3 -> l(0.30f, 0.80f, 0.30f, 0, 1.0f, 0.5f, 0.2f, 0.05f, 0.05f, 0.08f, 0.07f, 0.05f, 0.05f, 0.075f, 0.026f, 0.012f,
                     0.016f, 5, 2, 0.4f, 1.35f, 0, 0);
             case 4 -> clear(valley(hour));
+            case 5 -> l(0.35f, 0.62f, -0.70f, 1, 3.4f, 2.2f, 4.6f, 0.62f, 0.42f, 1.05f, 0.34f, 0.16f, 0.72f, 0, 0, 0,
+                    0, -1000, 1, 0, 1.05f, 0, 0);
             default -> valley(hour);
         };
     }

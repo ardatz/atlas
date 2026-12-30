@@ -14,6 +14,7 @@ public final class Sets {
     private static final float[] DROP = new float[5];
     private static Prop portal;
     private static Prop surface;
+    private static Prop stairs;
     private static final Prop[] CLOUDS = new Prop[5];
     private static final Map<String, Prop> ISLANDS = new HashMap<>();
     private static final Map<String, Long> USED = new HashMap<>();
@@ -31,6 +32,7 @@ public final class Sets {
             java.util.Arrays.fill(NAME, null);
             java.util.Arrays.fill(CLOUDS, null);
             portal = null;
+            stairs = null;
             surface = null;
             ISLANDS.clear();
             BLOCKS.clear();
@@ -54,6 +56,7 @@ public final class Sets {
         if (portal == null) {
             portal = Stage.prop(Land::portal, 4, 0, 2.5f);
             surface = Stage.prop(Land::portalSurface, 3, 0, 1.5f);
+            stairs = Stage.prop(Land::stairs, 7, 11, 1);
         }
     }
 
@@ -131,6 +134,37 @@ public final class Sets {
             s.tint.set(r, g, b, (0.6f + hover * 1.4f) * pulse);
             Stage.add(s);
         }
+    }
+
+    /** Height and depth of a step of the stairs to a portal. */
+    private static final float RISE = 0.47f;
+    private static final float TREAD = RISE * 2;
+
+    /** Stairs that lead up to a sill, coming down from it towards the camera; they rise out of the ground in one piece. */
+    public static void stairs(float x, float top, float z, float build) {
+        prewarm();
+        if (stairs != null) {
+            stairs.build = 1;
+            stairs.matrix.translation(x, top - (1 - build) * 10.5f * RISE, z).scale(RISE);
+            Stage.add(stairs);
+        }
+    }
+
+    /** How high one stands on those stairs, already lifting for the next step. */
+    public static float step(float top, float z, float at) {
+        float n = Math.clamp((at - z) / TREAD, 0.0f, 10.0f);
+        int i = (int) n;
+        return i == 0 ? top : top - RISE * (i - (1 - Motion.smooth((n - i) / 0.4f)));
+    }
+
+    /** The player on their feet, seen from behind, walking away. */
+    public static void walk(float x, float y, float z, float phase, float size) {
+        Guy.walk(x, y, z, phase, size);
+    }
+
+    /** The player gliding through a portal, seen from behind. */
+    public static void glide(float x, float y, float z, float lean) {
+        Guy.glide(x, y, z, lean);
     }
 
     /** The island a world lives on, or null while it is being made. */

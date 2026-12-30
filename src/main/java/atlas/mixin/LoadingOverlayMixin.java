@@ -38,6 +38,16 @@ public class LoadingOverlayMixin {
             return;
         }
         ci.cancel();
+        if (atlas.Journey.travelling()) { // a server's own resource pack: the way there goes on
+            this.fadeInStart = 0;
+            atlas.Pump.cover(this.fadeOutStart > -1L ? null : (LoadingOverlay) (Object) this);
+            if (this.fadeOutStart > -1L) {
+                atlas.Pump.past((LoadingOverlay) (Object) this);
+                this.minecraft.gui.setOverlay(null);
+            }
+            atlas.Journey.scene(g, g.guiWidth(), g.guiHeight(), false);
+            return;
+        }
         long now = Util.getMillis();
         if (this.fadeIn && this.fadeInStart == -1L) {
             this.fadeInStart = now;

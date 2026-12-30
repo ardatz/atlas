@@ -140,7 +140,8 @@ final class Paint {
         }
     }
 
-    void render(View v, Model land, List<Prop> props, TextureAtlas atlas) {
+    /** Inside a portal there is no land, and what glides there brings its own textures. */
+    void render(View v, Model land, List<Prop> props, TextureAtlas atlas, boolean hole) {
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         v.write(uniforms, sceneHeight);
         GpuBufferSlice stage = encoder.transientMemory().uploadStaging(uniforms, 256, GpuBuffer.USAGE_UNIFORM);
@@ -149,8 +150,8 @@ final class Paint {
             p.slice = p.model.ready() && p.build > 0.001f
                     ? RenderSystem.getDynamicUniforms().writeTransform(p.matrix, p.tint, p.offset, identity) : null;
         }
-        GpuSampler blocks = atlas.getSampler();
-        GpuTextureView texture = atlas.getTextureView();
+        GpuSampler blocks = hole ? props.getFirst().sampler : atlas.getSampler();
+        GpuTextureView texture = hole ? props.getFirst().texture : atlas.getTextureView();
         GpuSampler linear = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
         GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 
@@ -171,7 +172,7 @@ final class Paint {
         }
         try (RenderPass pass = encoder.createRenderPass(() -> "Atlas world", scene.view, Optional.empty(), depth.view,
                 OptionalDouble.of(0.0))) {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(Pipes.SKY));
+            pass.setPipeline(RenderSystem.getCompiledPipeline(hole ? Pipes.HOLE : Pipes.SKY));
             pass.setUniform("AtlasStage", stage);
             pass.draw(3, 1, 0, 0);
             pass.setPipeline(RenderSystem.getCompiledPipeline(Pipes.SOLID));

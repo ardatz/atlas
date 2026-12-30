@@ -48,6 +48,12 @@ public final class Debris {
         }
     }
 
+    /** Whatever still falls is gone at once. */
+    static void clear() {
+        count = 0;
+        until = 0;
+    }
+
     /** The screen that drew the last frame is gone. */
     public static void shatter() {
         if (Motion.reduced() || count == 0 || Motion.frameId() - frame > 3) {

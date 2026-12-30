@@ -65,6 +65,10 @@ public final class Backdrop {
             return;
         }
         Place p = place(s);
+        if (p == Place.PASSAGE && Voyage.portal()) {
+            Journey.scene(g, width, height, false);
+            return;
+        }
         Stage.go(p == null ? Stage.place() : p);
         Stage.veil(p == null ? 0.4f : 0.10f, p == Place.PASSAGE ? 0.0f : 0.22f);
         Stage.show(g, width, height, mx, my);

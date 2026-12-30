@@ -72,6 +72,15 @@ public final class Stage {
     private static long wanted = -10;
     private static long moved = -1;
     private static boolean paint;
+    /** A camera led by hand for this frame, and where it stood when that began. */
+    private static final float[] RAIL = new float[9];
+    private static final float[] FROM = new float[9];
+    private static long railed = -10;
+    private static float grip;
+    /** Inside a portal: the way covered, and how bright its end is. */
+    private static float holeWay;
+    private static float holeLight;
+    private static boolean wasHole;
     private static long painted = -10;
     private static float guiWidth;
     private static float guiHeight;
@@ -95,6 +104,29 @@ public final class Stage {
         OFFSET[3] = tx;
         OFFSET[4] = ty;
         OFFSET[5] = tz;
+    }
+
+    /** Leads the camera by hand in this frame; {@code hold} from where it was, 0, to exactly there, 1. */
+    public static void rail(float hold, float ex, float ey, float ez, float tx, float ty, float tz, float fov, float focus, float blur) {
+        long f = Motion.frameId();
+        if (f - railed > 5) {
+            System.arraycopy(CAM, 0, FROM, 0, 9);
+        }
+        railed = f;
+        grip = hold;
+        float[] v = {ex, ey, ez, tx, ty, tz, fov, focus, blur};
+        System.arraycopy(v, 0, RAIL, 0, 9);
+    }
+
+    /** What the inside of a portal looks like: how far one has come, and how much light comes from its end. */
+    public static void hole(float way, float light) {
+        holeWay = way;
+        holeLight = light;
+    }
+
+    /** Whether the graphics driver took the inside of a portal. */
+    public static boolean deep() {
+        return !failed && uvs != null && RenderSystem.getCompiledPipelineNullable(Pipes.HOLE) != null;
     }
 
     public static Place place() {
@@ -192,8 +224,11 @@ public final class Stage {
     public static void show(GuiGraphicsExtractor g, int width, int height, float mouseX, float mouseY) {
         guiWidth = width;
         guiHeight = height;
-        prepare();
-        if (uvs == null || failed) {
+        boolean hole = place == Place.HOLE;
+        if (!hole || Minecraft.getInstance().gui.overlay() == null) {
+            prepare();
+        }
+        if (uvs == null || failed || hole && !deep()) {
             sky(g, width, height);
             return;
         }
@@ -204,7 +239,7 @@ public final class Stage {
             moved = frame;
             move(fresh, mouseX / width * 2 - 1, mouseY / height * 2 - 1);
         }
-        if (land.pieces.isEmpty()) {
+        if (land.pieces.isEmpty() && !hole) {
             sky(g, width, height);
             return;
         }
@@ -215,7 +250,7 @@ public final class Stage {
                 TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
                 new Matrix3x2f(g.pose()), 0, 0, width, height, 0.0f, 1.0f, 1.0f, 0.0f, -1, null));
         float in = Motion.clamp01(shown / 26.0f);
-        if (in < 1.0f) {
+        if (in < 1.0f && !hole) {
             sky(g, width, height, 1.0f - in);
         }
     }
@@ -227,11 +262,17 @@ public final class Stage {
             return;
         }
         paint = false;
-        TextureAtlas atlas = Mats.atlas();
+        boolean hole = place == Place.HOLE;
+        TextureAtlas atlas = hole ? null : Mats.atlas();
         try {
-            if (atlas != null) {
+            if (hole && (PROPS.isEmpty() || PROPS.getFirst().texture == null || !deep())) {
+                PROPS.clear(); // in the middle of a reload: the last picture stays for a frame
+                painted = Motion.frameId();
+                return;
+            }
+            if (hole || atlas != null) {
                 PAINT.judge(Motion.dt());
-                PAINT.render(VIEW, land, PROPS, atlas);
+                PAINT.render(VIEW, hole ? null : land, PROPS, atlas, hole);
                 painted = Motion.frameId();
             }
         } catch (RuntimeException e) {
@@ -311,7 +352,9 @@ public final class Stage {
     private static void move(boolean fresh, float mx, float my) {
         float dt = Motion.dt();
         float[] goalLight = Place.light(place.light, hourNow());
-        boolean snap = !placed || Motion.reduced();
+        boolean hole = place == Place.HOLE;
+        boolean snap = !placed || Motion.reduced() || hole != wasHole;
+        wasHole = hole;
         if (light == null) {
             light = goalLight.clone();
         }
@@ -333,6 +376,13 @@ public final class Stage {
                 left -= h;
             }
         }
+        boolean led = railed == Motion.frameId();
+        if (led) {
+            for (int i = 0; i < 9; i++) {
+                CAM[i] = FROM[i] + (RAIL[i] - FROM[i]) * grip;
+                SPEED[i] = 0;
+            }
+        }
         for (int i = 0; i < light.length; i++) {
             light[i] = snap ? goalLight[i] : Motion.ease(light[i], goalLight[i], 3.4f);
         }
@@ -351,7 +401,7 @@ public final class Stage {
         v.eye.set(CAM[0], CAM[1], CAM[2]);
         v.forward.set(CAM[3] - CAM[0], CAM[4] - CAM[1], CAM[5] - CAM[2]).normalize();
         v.right.set(-v.forward.z, 0, v.forward.x).normalize();
-        float reach = Math.min(1.0f, CAM[7] / 40.0f);
+        float reach = hole || led ? 0 : Math.min(1.0f, CAM[7] / 40.0f);
         float drift = place == Place.FORGE || place == Place.WORLDS || place == Place.SERVERS ? 0 : idle; // where words hang on things, they hang still
         float sx = (leanX * 1.5f + (float) Math.sin(t * 0.21f) * 0.55f * drift) * idle * reach;
         float sy = (-leanY * 0.8f + (float) Math.sin(t * 0.29f + 1.3f) * 0.30f * drift) * idle * reach;
@@ -399,11 +449,14 @@ public final class Stage {
 
         // a flight through rock is a flight through the dark
         Grid grid = land.grid;
-        boolean buried = grid != null && grid.solid((int) v.eye.x, (int) v.eye.y, (int) v.eye.z);
+        boolean buried = !hole && !led && grid != null && grid.solid((int) v.eye.x, (int) v.eye.y, (int) v.eye.z);
         dark = Motion.ease(dark, buried ? 1.0f : darkTo, buried ? 22.0f : 7.0f);
         v.build.set(CAM[3] * 0.4f + CAM[0] * 0.6f, CAM[5] * 0.4f + CAM[2] * 0.6f, shown > 420 ? 1.0e6f : shown, 0);
+        if (hole) {
+            v.build.set(holeWay, holeLight, 0, 0);
+        }
         v.post.set(CAM[7], CAM[8] * 0.35f * (Motion.reduced() ? 0.5f : 1.0f), Math.max(whole, Math.min(0.30f, Math.max(0, rush - 25) * 0.004f)), dark);
-        torch(v, grid, mx, my, tw, th);
+        torch(v, hole || led ? null : grid, mx, my, tw, th);
 
         SCRATCH.set(v.sunDir.x, v.sunDir.y, v.sunDir.z, 0).mul(v.viewProj);
         float rays = SCRATCH.w > 0.05f ? l[21] * Motion.clamp01(SCRATCH.w * 3.0f) : 0.0f;
@@ -504,6 +557,63 @@ public final class Stage {
             }
         }
         m.draw(g);
+    }
+
+    /** The last picture of the menu world with an opening that grows from its middle; {@code t} from whole to gone. */
+    public static void iris(GuiGraphicsExtractor g, float t) {
+        GpuTextureView view = PAINT.picture();
+        if (view == null) {
+            return;
+        }
+        float w = g.guiWidth();
+        float h = g.guiHeight();
+        float cx = w * 0.5f;
+        float cy = h * 0.5f;
+        float far = (float) Math.hypot(cx, cy);
+        float e = t * t * (1.6f - 0.6f * t);
+        float r = e * far * 1.25f;
+        float zoom = 1 / (1 + 0.55f * e); // the picture comes nearer as it opens, as if one flew out of it
+        float soft = 6 + 0.16f * r;
+        atlas.Mesh m = atlas.Mesh.picture(TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)));
+        atlas.Mesh rim = atlas.Mesh.ink();
+        int n = 72;
+        float[] rings = {r, r + soft, far * 1.05f + soft};
+        for (int i = 0; i < n; i++) {
+            double a0 = i * 2 * Math.PI / n;
+            double a1 = (i + 1) * 2 * Math.PI / n;
+            float c0 = (float) Math.cos(a0);
+            float s0 = (float) Math.sin(a0);
+            float c1 = (float) Math.cos(a1);
+            float s1 = (float) Math.sin(a1);
+            for (int k = 0; k < 2; k++) {
+                float in = rings[k];
+                float out = Math.max(rings[k + 1], in);
+                int inner = k == 0 ? 0x00FFFFFF : 0xFFFFFFFF;
+                iris(m, cx, cy, w, h, zoom, c0, s0, out, -1);
+                iris(m, cx, cy, w, h, zoom, c0, s0, in, inner);
+                iris(m, cx, cy, w, h, zoom, c1, s1, in, inner);
+                iris(m, cx, cy, w, h, zoom, c1, s1, out, -1);
+            }
+            // light along the edge
+            float glow = 1 - Motion.smooth((t - 0.55f) / 0.45f);
+            int full = (int) (235 * glow) << 24 | 0xC9A2FF;
+            int none = 0x8A3CFF;
+            float mid = r + soft * 0.55f;
+            float wide = 5 + 0.12f * r;
+            rim.quad(cx + c0 * (mid + wide), cy + s0 * (mid + wide), cx + c0 * mid, cy + s0 * mid,
+                    cx + c1 * mid, cy + s1 * mid, cx + c1 * (mid + wide), cy + s1 * (mid + wide), none, full, full, none);
+            float low = Math.max(0, mid - wide * 0.6f);
+            rim.quad(cx + c0 * mid, cy + s0 * mid, cx + c0 * low, cy + s0 * low,
+                    cx + c1 * low, cy + s1 * low, cx + c1 * mid, cy + s1 * mid, full, none, none, full);
+        }
+        m.draw(g);
+        rim.draw(g);
+    }
+
+    private static void iris(atlas.Mesh m, float cx, float cy, float w, float h, float zoom, float c, float s, float r, int argb) {
+        float x = c * r;
+        float y = s * r;
+        m.vertex(cx + x, cy + y, 0.5f + x / w * zoom, 0.5f - y / h * zoom, argb);
     }
 
     public static void sky(GuiGraphicsExtractor g, int width, int height) {

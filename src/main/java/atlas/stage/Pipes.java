@@ -48,6 +48,9 @@ public final class Pipes {
     static final RenderPipeline SKY = register(screen("stage_sky", "core/stage_sky")
             .withColorTargetState(new ColorTargetState(Optional.empty(), HDR, 15))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)).build());
+    static final RenderPipeline HOLE = register(screen("stage_hole", "core/stage_hole")
+            .withColorTargetState(new ColorTargetState(Optional.empty(), HDR, 15))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)).build());
     static final RenderPipeline PREFILTER = register(post("stage_prefilter", "PREFILTER", false));
     static final RenderPipeline DOWN = register(post("stage_down", "DOWN", false));
     static final RenderPipeline UP = register(post("stage_up", "UP", true));

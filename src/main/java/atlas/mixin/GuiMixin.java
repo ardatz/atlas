@@ -32,8 +32,10 @@ public abstract class GuiMixin {
             return next;
         }
         Screen now = this.screen;
+        boolean way = atlas.Voyage.portal();
         Screen out = Doors.open(next, now, this.minecraft.level == null && !this.clientLevelTeardownInProgress);
-        if (now != out && now != null) {
+        // nothing falls apart on the way through a portal
+        if (now != out && now != null && !way && !atlas.Voyage.portal()) {
             Debris.shatter();
         }
         return out;
@@ -43,6 +45,7 @@ public abstract class GuiMixin {
     private void atlas$last(DeltaTracker delta, boolean level, boolean loaded, CallbackInfo ci, @com.llamalad7.mixinextras.sugar.Local net.minecraft.client.gui.GuiGraphicsExtractor g) {
         if (!Atlas.off() && !atlas.Pump.bare()) {
             g.nextStratum();
+            atlas.world.Arrival.draw(g);
             atlas.Shards.draw(g);
             if (this.screen == null) {
                 Debris.draw(g);
